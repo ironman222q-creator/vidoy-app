@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07070c">
+<title>Vidoy VIP Console</title>
+<style>
+:root{--bg:#07070c;--card:rgba(255,255,255,.045);--line:rgba(255,255,255,.09);--tx:#f2f2f8;--mu:#9a9ab0;--vi:#8b5cf6;--in:#6366f1;--em:#10b981;--red:#f43f5e;--am:#f59e0b}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(600px 400px at 90% -5%,rgba(139,92,246,.22),transparent),radial-gradient(500px 400px at -10% 60%,rgba(16,185,129,.10),transparent),var(--bg);background-attachment:fixed;color:var(--tx);font:14px/1.45 system-ui,Roboto,sans-serif;min-height:100vh;overflow-x:hidden}
+.tg{position:sticky;top:0;z-index:20;height:56px;display:flex;align-items:center;gap:14px;padding:0 14px;background:#11111a;border-bottom:1px solid var(--line)}
+.tg b{flex:1;font-size:16px}.tg button{background:none;border:0;color:var(--tx);font-size:20px;min-width:28px}
+.wrap{max-width:520px;margin:auto;padding:14px 14px 80px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px;backdrop-filter:blur(14px)}
+h2{font-size:16px;margin-bottom:8px}.mu{color:var(--mu);font-size:12.5px}
+input,textarea,select{width:100%;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;padding:11px 12px;color:var(--tx);font:inherit;margin:5px 0;outline:0}
+select option{background:#12121b}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:12px;padding:10px 14px;font:600 13px system-ui;cursor:pointer;text-decoration:none;transition:.2s}
+.pri{background:linear-gradient(135deg,var(--vi),var(--in));border-color:transparent;box-shadow:0 8px 24px rgba(99,102,241,.3)}
+.ok{background:rgba(16,185,129,.18);border-color:rgba(16,185,129,.4)}.bad{background:rgba(244,63,94,.15);border-color:rgba(244,63,94,.4)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.grow{flex:1;min-width:0}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.full{width:100%}
+.pill{display:inline-block;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--tx)}
+.pill.Active,.pill.Resolved{color:#6ee7b7;border-color:#10b98166}.pill.Pending,.pill.Open{color:#fcd34d;border-color:#f59e0b66}.pill.Revoked{color:#fda4af;border-color:#f43f5e66}
+.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs .btn{flex:1;padding:9px 6px}.tabs .on{background:linear-gradient(135deg,var(--vi),var(--in))}
+.hide{display:none!important}
+.modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:520px;max-height:88vh;overflow:auto;background:#101019;border:1px solid var(--line);border-radius:24px 24px 0 0;padding:18px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:99;background:#1c1c2a;border:1px solid var(--line);padding:10px 16px;border-radius:14px;font-size:13px;width:max-content;max-width:90vw;opacity:0;pointer-events:none;transition:.25s}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="tabs">
+  <button class="btn on" data-t="vip">VIP <span class="pill" id="bV">0</span></button>
+  <button class="btn" data-t="bugs">Bugs <span class="pill" id="bB">0</span></button>
+  <button class="btn" data-t="vault">Vault <span class="pill" id="bG">–</span></button>
+  <button class="btn" data-t="cfg">Config</button>
+ </div>
+ <div class="pane" id="vip">
+  <details class="card">
+   <summary><b>+ Manual Grant</b></summary>
+   <input id="gN" placeholder="User name">
+   <input id="gU" placeholder="@username">
+   <input id="gID" placeholder="Telegram numeric ID">
+   <select id="gP">
+    <option value="30|39">All 3 Bots — Monthly</option>
+    <option value="30|32">Single Bot — Monthly</option>
+    <option value="180|99">6-Month All-Access</option>
+    <option value="365|175">1-Year All-Access</option>
+   </select>
+   <select id="gM"><option>UPI</option><option>Stars</option></select>
+   <input id="gR" placeholder="UTR / Ref">
+   <button class="btn pri full" onclick="grant()">Grant VIP</button>
+  </details>
+  <div id="vips"></div>
+ </div>
+ <div class="pane hide" id="bugs"></div>
+ <div class="pane hide" id="vault">
+  <div class="card">
+   <h2>GitHub Token</h2>
+   <div id="ghf"></div>
+   <button class="btn pri full" style="margin-top:8px" onclick="ghSave(true);render();toast('Token updated, 90-day countdown restarted')">Update Token</button>
+  </div>
+  <div class="card">
+   <h2>Backup</h2>
+   <div class="grid2">
+    <button class="btn" onclick="pull()">Pull / Fetch All JSON</button>
+    <button class="btn" onclick="run(()=>{ghSave();return ghPush(Object.keys(FILES))})">Push / Backup All JSON</button>
+    <button class="btn ok" onclick="backup()">Download .json Backup</button>
+    <label class="btn">Restore .json<input type="file" id="rs" accept=".json" class="hide"></label>
+   </div>
+   <p class="mu" style="margin-top:8px">Bot Token, Admin Key and PAT are never pushed. VIP and report files go only to a private repo.</p>
+  </div>
+ </div>
+ <div class="pane hide" id="cfg">
+  <div class="card">
+   <h2>Server &amp; Telegram Bot</h2>
+   <input id="c_apiUrl" placeholder="Cloudflare Worker URL">
+   <input id="c_adminKey" type="password" placeholder="Admin Secret Key">
+   <input id="c_upiId" placeholder="UPI ID (yourname@upi)">
+   <input id="c_adsgramBlockId" placeholder="Adsgram Block ID">
+   <input id="c_monetagZoneId" placeholder="Monetag Zone ID">
+   <input id="c_adCooldown" type="number" placeholder="Ad cooldown (seconds)">
+  </div>
+  <div class="card">
+   <h2>Telegram Stars Prices (XTR)</h2>
+   <div class="grid2">
+    <input id="st_h6" type="number" placeholder="6-Month Stars (75)">
+    <input id="st_y1" type="number" placeholder="1-Year Stars (130)">
+    <input id="st_m3" type="number" placeholder="3-Bots Monthly (30)">
+    <input id="st_m1" type="number" placeholder="Single Monthly (25)">
+   </div>
+  </div>
+  <label class="card row"><input type="checkbox" id="c_autoPush" style="width:auto"> <span class="grow">Auto-Push JSON to GitHub on changes</span></label>
+  <button class="btn pri full" onclick="saveConsoleCfg()">Save Config</button>
+ </div>
+</div>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const K={videos:'vidoy_videos',vip:'vidoy_vip_users',reports:'vidoy_bug_reports',config:'vidoy_config'};
+const FILES={videos:'videos.json',vip:'vip_users.json',reports:'reports.json',config:'config.json'};
+const mem={};
+function read(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):(k in mem?mem[k]:d)}catch(e){return k in mem?mem[k]:d}}
+function write(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('Storage full / blocked')}}
+const list=n=>{const v=read(K[n],[]);return Array.isArray(v)?v:[]};
+const cfg=()=>{const c=read(K.config,{})||{};c.github=Object.assign({user:'',repo:'',publicRepo:'',branch:'main',pat:'',tokenSetAt:0},c.github);return c};
+const saveCfg=c=>write(K.config,c);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function toast(m){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';document.body.append(t)}t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3200)}
+let TG=null,inTG=false;
+function initTG(){TG=window.Telegram&&Telegram.WebApp||null;inTG=!!(TG&&TG.initData);if(TG){try{TG.ready();TG.expand()}catch(e){}}}
+(()=>{const s=document.createElement('script');s.src='https://telegram.org/js/telegram-web-app.js';s.onload=initTG;document.head.append(s)})();
+function me(){const u=TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user;if(u)return{id:String(u.id),name:[u.first_name,u.last_name].filter(Boolean).join(' '),username:u.username||''};let g=read('vidoy_uid','');if(!g){g='web-'+uid();write('vidoy_uid',g)}return{id:g,name:'Guest',username:''}}
+const isActive=v=>v.status==='Active'&&(!v.expiresAt||v.expiresAt>Date.now());
+function closeApp(){if(inTG)TG.close();else if(history.length>1)history.back();else toast('Website mode: close the tab')}
+function topbar(title){document.body.insertAdjacentHTML('afterbegin',`<div class="tg"><button onclick="closeApp()" aria-label="Close">✕</button><b>${title}</b><button onclick="scrollTo({top:0,behavior:'smooth'})">⌄</button><button onclick="appMenu()">⋮</button></div>`)}
+function modal(html){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="sheet">${html}</div>`;m.onclick=e=>{if(e.target===m||e.target.dataset.close!==undefined)m.remove()};document.body.append(m);return m}
+function appMenu(){modal(`<h2>VidoyPlayer apps</h2>${[['vidoyplayer.html','Player'],['vidoy-paybot.html','VIP Checkout'],['vidoy-studio.html','Studio']].map(a=>`<a class="btn full" style="margin:4px 0" href="${a[0]}">${a[1]}</a>`).join('')}<button class="btn full" data-close>Close</button>`)}
+async function api(path,body){const c=cfg();if(!c.apiUrl)return null;const r=await fetch(c.apiUrl.replace(/\/$/,'')+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({initData:TG&&TG.initData||'',user:me()},body))});if(!r.ok)throw Error('Server '+r.status);return r.json()}
+const publicCfg=()=>{const c=Object.assign({},cfg());delete c.botToken;delete c.github;delete c.adminKey;return c};
+const cleanVideos=()=>list('videos').filter(v=>!String(v.url).startsWith('blob:'));
+async function gh(path,opt={},accept='application/vnd.github+json'){const g=cfg().github;return fetch('https://api.github.com'+path,Object.assign({cache:'no-store'},opt,{headers:{Authorization:'Bearer '+g.pat,Accept:accept}}))}
+function target(n){
+ const g=cfg().github;
+ const isPub=n==='videos'||n==='config';
+ const repo=isPub?(g.publicRepo||g.repo):g.repo;
+ if(!g.user||!repo||!g.pat)throw Error(`Set GitHub username, ${isPub?'publicRepo/repo':'private repo'} and PAT first`);
+ return{path:`/repos/${encodeURIComponent(g.user)}/${encodeURIComponent(repo)}`,repo,branch:g.branch||'main'}
+}
+const b64=s=>{const b=new TextEncoder().encode(s);let o='';for(let i=0;i<b.length;i+=8192)o+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(o)};
+async function ghPush(names){
+ const done=[],skipped=[];
+ for(const n of names){
+  const t=target(n);
+  if(n==='vip'||n==='reports'){
+   const r=await gh(t.path);
+   if(!r.ok)throw Error(`${t.repo}: GitHub ${r.status}`);
+   if(!(await r.json()).private){skipped.push(FILES[n]);continue}
+  }
+  const url=`${t.path}/contents/${FILES[n]}`;
+  const cur=await gh(url+'?ref='+encodeURIComponent(t.branch));
+  if(!cur.ok&&cur.status!==404)throw Error(`${FILES[n]}: GitHub ${cur.status}`);
+  const sha=cur.ok?(await cur.json()).sha:undefined;
+  const data=n==='config'?publicCfg():n==='videos'?cleanVideos():list(n);
+  const r=await gh(url,{method:'PUT',body:JSON.stringify({message:'Update '+FILES[n],content:b64(JSON.stringify(data,null,2)),branch:t.branch,sha})});
+  if(!r.ok)throw Error(`${FILES[n]}: GitHub ${r.status}`);
+  done.push(FILES[n]);
+ }
+ toast(`Pushed ${done.length} file(s)`+(skipped.length?`. Skipped ${skipped.join(', ')}: repo is PUBLIC`:''));
+}
+function applyData(n,d){
+ if(n==='config'){
+  if(!d||typeof d!=='object')return;
+  const c=cfg();
+  delete d.github;delete d.botToken;delete d.adminKey;
+  saveCfg(Object.assign(c,d));
+ }else if(Array.isArray(d))write(K[n],d);
+}
+async function ghPull(names){
+ if(!confirm('Pull will replace data on this device with GitHub data. Continue?'))return false;
+ let n_=0,missing=0;
+ for(const n of names){
+  const t=target(n);
+  const r=await gh(`${t.path}/contents/${FILES[n]}?ref=${encodeURIComponent(t.branch)}`,{},'application/vnd.github.raw+json');
+  if(r.status===404){missing++;continue}
+  if(!r.ok)throw Error(`${FILES[n]}: GitHub ${r.status}`);
+  applyData(n,await r.json());
+  n_++;
+ }
+ toast(n_?`Restored ${n_} file(s)`+(missing?` (${missing} missing)`:''):'No JSON files found');
+ return true;
+}
+const run=p=>Promise.resolve().then(p).catch(e=>toast(e.message||'Failed'));
+const daysLeft=()=>{const t=cfg().github.tokenSetAt;return t?Math.ceil((t+90*864e5-Date.now())/864e5):null};
+const patLabel=()=>{const d=daysLeft();return d===null?'No token saved':d>0?`PAT: ${d} days left of 90`:'PAT expired: regenerate'};
+const PAT_URL='https://github.com/settings/personal-access-tokens';
+function ghForm(){
+ const g=cfg().github,f=(k,p,t='text')=>`<input id="gh_${k}" type="${t}" placeholder="${p}" value="${esc(g[k])}" autocomplete="off">`;
+ return `${f('user','GitHub username')}${f('repo','Private data repo (vidoy-data)')}${f('publicRepo','Public site repo (vidoy-app)')}${f('branch','Branch')}<div class="row"><div class="grow">${f('pat','Fine-grained PAT','password')}</div><button class="btn" type="button" onclick="const i=$('#gh_pat');i.type=i.type==='password'?'text':'password'">Show</button></div><div class="row" style="margin-top:6px"><span class="pill" id="patDays">${patLabel()}</span><a class="btn" href="${PAT_URL}" target="_blank" rel="noopener">Refresh / Regenerate Token</a></div>`;
+}
+function ghSave(reset){
+ const c=cfg(),o=c.github.pat;
+ ['user','repo','publicRepo','branch','pat'].forEach(k=>c.github[k]=$('#gh_'+k).value.trim());
+ if(reset||c.github.pat!==o)c.github.tokenSetAt=c.github.pat?Date.now():0;
+ saveCfg(c);
+ $('#patDays').textContent=patLabel();
+}
+const fmt=t=>t?new Date(t).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'—';
+function render(){
+ const v=list('vip'),r=list('reports');
+ $('#bV').textContent=v.filter(x=>x.status==='Pending').length;
+ $('#bB').textContent=r.filter(x=>x.status==='Open').length;
+ const d=daysLeft();$('#bG').textContent=d===null?'–':Math.max(d,0)+'d';
+ $('#vips').innerHTML=v.map(x=>{
+  const exp=x.status==='Active'&&!isActive(x);
+  return`<div class="card" data-id="${esc(x.id)}"><div class="row"><b class="grow">${esc(x.name)}</b><span class="pill ${esc(x.status)}">${exp?'Expired':esc(x.status)}</span></div><p class="mu">${x.username?'@'+esc(x.username):''} · ID ${esc(x.userId)}<br>₹${esc(x.amount)} · ${esc(x.plan)} · ${esc(x.method)}<br>UTR/Ref: ${esc(x.ref)||'—'}<br>Expires: ${fmt(x.expiresAt)}</p><div class="row" style="margin-top:8px"><button class="btn ok" data-a="on">Activate Plan</button><button class="btn" data-a="more">+30d</button><button class="btn" data-a="off">Revoke</button><button class="btn bad" data-a="del">Delete</button></div></div>`;
+ }).join('')||'<p class="mu">No VIP requests yet.</p>';
+ $('#bugs').innerHTML=r.map(x=>`<div class="card" data-id="${esc(x.id)}"><div class="row"><b class="grow">${esc(x.videoTitle)}</b><span class="pill ${esc(x.status)}">${esc(x.status)}</span></div><p><span class="pill">${esc(x.category)}</span> ${esc(x.reason)}</p><p class="mu">${esc(x.notes)}<br>${fmt(x.createdAt)}</p><div class="row" style="margin-top:8px"><button class="btn ok" data-a="res">${x.status==='Open'?'Mark Resolved':'Reopen'}</button><a class="btn" href="vidoyplayer.html?startapp=${encodeURIComponent(x.videoId)}">Jump to Video</a><button class="btn bad" data-a="del">Delete</button></div></div>`).join('')||'<p class="mu">Inbox is empty.</p>';
+}
+function edit(name,e,fn){
+ const a=e.target.dataset.a;if(!a)return;
+ const id=e.target.closest('[data-id]').dataset.id;
+ let all=list(name);const x=all.find(i=>i.id===id);
+ if(a==='del'){if(!confirm('Delete permanently?'))return;all=all.filter(i=>i!==x)}else fn(a,x);
+ write(K[name],all);render();
+ if(cfg().autoPush&&cfg().github.pat)run(()=>ghPush([name]));
+}
+const sync=x=>api('/admin/vip',{record:x,adminKey:cfg().adminKey||''}).catch(()=>toast('Server sync failed'));
+$('#vips').onclick=e=>edit('vip',e,(a,x)=>{const days=x.days||30;if(a==='on'){x.status='Active';x.expiresAt=Date.now()+days*864e5}if(a==='more'){x.expiresAt=Math.max(Date.now(),x.expiresAt||0)+30*864e5;x.status='Active'}if(a==='off')x.status='Revoked';sync(x)});
+$('#bugs').onclick=e=>edit('reports',e,(a,x)=>x.status=x.status==='Open'?'Resolved':'Open');
+function grant(){
+ const name=$('#gN').value.trim(),id=$('#gID').value.trim(),[days,amount]=$('#gP').value.split('|').map(Number);
+ if(!name||!/^(\d+|web-\w+)$/.test(id))return toast('Enter name and numeric user ID');
+ const x={id:uid(),userId:id,name,username:$('#gU').value.trim().replace(/^@/,''),plan:$('#gP').selectedOptions[0].text,days,amount,method:$('#gM').value,ref:$('#gR').value.trim(),status:'Active',createdAt:Date.now(),expiresAt:Date.now()+days*864e5};
+ write(K.vip,[x,...list('vip')]);sync(x);render();toast('VIP granted');
+ if(cfg().autoPush&&cfg().github.pat)run(()=>ghPush(['vip']));
+}
+function cfgUI(){
+ const c=cfg(),s=c.stars||{};
+ ['apiUrl','adminKey','upiId','adsgramBlockId','monetagZoneId','adCooldown'].forEach(k=>{const el=$('#c_'+k);if(el)el.value=c[k]??''});
+ ['h6','y1','m3','m1'].forEach(k=>{const el=$('#st_'+k);if(el)el.value=s[k]??''});
+ if($('#c_autoPush'))$('#c_autoPush').checked=!!c.autoPush;
+}
+function saveConsoleCfg(){
+ const c=cfg();
+ ['apiUrl','adminKey','upiId','adsgramBlockId','monetagZoneId'].forEach(k=>c[k]=$('#c_'+k).value.trim());
+ c.adCooldown=Number($('#c_adCooldown').value||60);
+ c.stars={h6:Number($('#st_h6').value||75),y1:Number($('#st_y1').value||130),m3:Number($('#st_m3').value||30),m1:Number($('#st_m1').value||25)};
+ c.autoPush=!!$('#c_autoPush').checked;
+ saveCfg(c);toast('Config saved');
+ if(c.autoPush&&c.github.pat)run(()=>ghPush(['config']));
+}
+function vaultUI(){$('#ghf').innerHTML=ghForm()}
+function pull(){run(async()=>{ghSave();if(await ghPull(Object.keys(FILES))){vaultUI();cfgUI();render()}})}
+function backup(){const d={videos:cleanVideos(),vip:list('vip'),reports:list('reports'),config:publicCfg()};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}));a.download='vidoy-backup.json';document.body.append(a);a.click();a.remove()}
+$('#rs').onchange=e=>run(async()=>{const d=JSON.parse(await e.target.files[0].text());if(!confirm('Replace data on this device with this backup?'))return;Object.keys(K).forEach(n=>{if(d[n])applyData(n,d[n])});e.target.value='';cfgUI();render();toast('Restored')});
+$$('[data-t]').forEach(b=>b.onclick=()=>{$$('[data-t]').forEach(x=>x.classList.toggle('on',x===b));$$('.pane').forEach(p=>p.classList.toggle('hide',p.id!==b.dataset.t))});
+addEventListener('storage',render);setInterval(()=>{if(!document.hidden&&!$('.modal'))render()},5000);
+topbar('Vidoy VIP Console');vaultUI();cfgUI();render();
+</script>
+</body>
+</html>
