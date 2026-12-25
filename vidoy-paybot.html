@@ -1,1 +1,119 @@
-
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07070c">
+<title>@VidoyPayBot</title>
+<style>
+:root{--bg:#07070c;--card:rgba(255,255,255,.045);--line:rgba(255,255,255,.09);--tx:#f2f2f8;--mu:#9a9ab0;--vi:#8b5cf6;--in:#6366f1;--em:#10b981;--red:#f43f5e;--am:#f59e0b}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(600px 400px at 90% -5%,rgba(139,92,246,.22),transparent),radial-gradient(500px 400px at -10% 60%,rgba(16,185,129,.10),transparent),var(--bg);background-attachment:fixed;color:var(--tx);font:14px/1.45 system-ui,Roboto,sans-serif;min-height:100vh;overflow-x:hidden}
+.tg{position:sticky;top:0;z-index:20;height:56px;display:flex;align-items:center;gap:14px;padding:0 14px;background:#11111a;border-bottom:1px solid var(--line)}
+.tg b{flex:1;font-size:16px}.tg button{background:none;border:0;color:var(--tx);font-size:20px;min-width:28px}
+.wrap{max-width:520px;margin:auto;padding:14px 14px 80px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px;backdrop-filter:blur(14px)}
+h1{font-size:26px;letter-spacing:-.5px}h2{font-size:16px;margin-bottom:8px}.mu{color:var(--mu);font-size:12.5px}
+input{width:100%;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;padding:11px 12px;color:var(--tx);font:inherit;margin:5px 0;outline:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:12px;padding:10px 14px;font:600 13px system-ui;cursor:pointer;text-decoration:none;transition:.2s}
+.pri{background:linear-gradient(135deg,var(--vi),var(--in));border-color:transparent;box-shadow:0 8px 24px rgba(99,102,241,.3)}
+.ok{background:rgba(16,185,129,.18);border-color:rgba(16,185,129,.4)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.grow{flex:1;min-width:0}.full{width:100%}
+.pill{display:inline-block;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--tx)}
+.pill.Active{color:#6ee7b7;border-color:#10b98166}.pill.Pending{color:#fcd34d;border-color:#f59e0b66}.pill.Revoked{color:#fda4af;border-color:#f43f5e66}
+.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs .btn{flex:1;padding:9px 6px}.tabs .on{background:linear-gradient(135deg,var(--vi),var(--in))}
+.modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:520px;max-height:88vh;overflow:auto;background:#101019;border:1px solid var(--line);border-radius:24px 24px 0 0;padding:18px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:99;background:#1c1c2a;border:1px solid var(--line);padding:10px 16px;border-radius:14px;font-size:13px;width:max-content;max-width:90vw;opacity:0;pointer-events:none;transition:.25s}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="card"><b>🤖 @VidoyPayBot</b><p class="mu">Choose a plan, then a payment method.</p><div id="status" style="margin-top:8px"></div></div>
+ <div id="plans"></div>
+ <div class="tabs"><button class="btn on" id="tStars" onclick="method('stars')">⭐ Telegram Stars</button><button class="btn" id="tUpi" onclick="method('upi')">UPI QR</button></div>
+ <div id="pane"></div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const K={videos:'vidoy_videos',vip:'vidoy_vip_users',reports:'vidoy_bug_reports',config:'vidoy_config'};
+const FILES={videos:'videos.json',vip:'vip_users.json',reports:'reports.json',config:'config.json'};
+const mem={};
+function read(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):(k in mem?mem[k]:d)}catch(e){return k in mem?mem[k]:d}}
+function write(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('Storage full / blocked')}}
+const list=n=>{const v=read(K[n],[]);return Array.isArray(v)?v:[]};
+const cfg=()=>{const c=read(K.config,{})||{};c.github=Object.assign({user:'',repo:'',publicRepo:'',branch:'main',pat:'',tokenSetAt:0},c.github);return c};
+const saveCfg=c=>write(K.config,c);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function toast(m){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';document.body.append(t)}t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3200)}
+let TG=null,inTG=false;
+function initTG(){TG=window.Telegram&&Telegram.WebApp||null;inTG=!!(TG&&TG.initData);if(TG){try{TG.ready();TG.expand()}catch(e){}}}
+const tgReady=(()=>{const s=document.createElement('script');s.src='https://telegram.org/js/telegram-web-app.js';document.head.append(s);return new Promise(r=>{s.onload=()=>{initTG();r()};s.onerror=r})})();
+function me(){const u=TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user;if(u)return{id:String(u.id),name:[u.first_name,u.last_name].filter(Boolean).join(' '),username:u.username||''};let g=read('vidoy_uid','');if(!g){g='web-'+uid();write('vidoy_uid',g)}return{id:g,name:'Guest',username:''}}
+const isActive=v=>v.status==='Active'&&(!v.expiresAt||v.expiresAt>Date.now());
+function closeApp(){if(inTG)TG.close();else if(history.length>1)history.back();else toast('Website mode: close the tab')}
+function topbar(title){document.body.insertAdjacentHTML('afterbegin',`<div class="tg"><button onclick="closeApp()" aria-label="Close">✕</button><b>${title}</b><button onclick="scrollTo({top:0,behavior:'smooth'})">⌄</button><button onclick="appMenu()">⋮</button></div>`)}
+function modal(html){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="sheet">${html}</div>`;m.onclick=e=>{if(e.target===m||e.target.dataset.close!==undefined)m.remove()};document.body.append(m);return m}
+function appMenu(){modal(`<h2>VidoyPlayer apps</h2>${[['vidoyplayer.html','Player'],['vidoy-paybot.html','VIP Checkout'],['vidoy-studio.html','Studio'],['vidoy-vip-console.html','VIP Console']].map(a=>`<a class="btn full" style="margin:4px 0" href="${a[0]}">${a[1]}</a>`).join('')}<button class="btn full" data-close>Close</button>`)}
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copied')}catch(e){prompt('Copy this:',t)}}
+async function hydrate(){for(const n of['videos','config']){try{const r=await fetch(FILES[n]+'?t='+Date.now());if(!r.ok)continue;const d=await r.json();
+ if(n==='videos'&&Array.isArray(d)&&!list('videos').length)write(K.videos,d);
+ if(n==='config'){const c=cfg();if(!c.github.pat)saveCfg(Object.assign(c,d,{github:c.github}))}}catch(e){}}}
+async function api(path,body){const c=cfg();if(!c.apiUrl)return null;const r=await fetch(c.apiUrl.replace(/\/$/,'')+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({initData:TG&&TG.initData||'',user:me()},body))});if(!r.ok)throw Error('Server '+r.status);return r.json()}
+const run=p=>Promise.resolve().then(p).catch(e=>toast(e.message||'Failed'));
+function qrSVG(text){
+ const T=[[10,1,16],[16,1,28],[26,1,44],[18,2,32],[24,2,43],[16,4,27],[18,4,31],[22,2,38,2,39],[22,3,36,2,37],[26,4,43,1,44]];
+ const A=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]];
+ const by=[...new TextEncoder().encode(text)];let v=0,cap;
+ for(;v<10;v++){const t=T[v];cap=t[1]*t[2]+(t[3]||0)*(t[4]||0);if(by.length+(v<9?2:3)<=cap)break}
+ if(v>9)return'<p>Link too long for QR</p>';
+ const bits=[],put=(n,l)=>{for(let i=l-1;i>=0;i--)bits.push(n>>>i&1)};
+ put(4,4);put(by.length,v<9?8:16);by.forEach(b=>put(b,8));put(0,Math.min(4,cap*8-bits.length));while(bits.length%8)bits.push(0);
+ const d=[];for(let i=0;i<bits.length;i+=8)d.push(parseInt(bits.slice(i,i+8).join(''),2));
+ for(let p=236;d.length<cap;p^=253)d.push(p);
+ const mul=(a,b)=>{let r=0;for(let i=7;i>=0;i--){r=(r<<1)^((r>>7)*285);r^=((b>>i)&1)*a}return r};
+ const [ec,b1,n1,b2=0,n2=0]=T[v];let gen=[1],root=1;
+ for(let i=0;i<ec;i++){const g=[...gen,0];for(let j=0;j<gen.length;j++)g[j+1]^=mul(gen[j],root);gen=g;root=mul(root,2)}
+ const D=[],E=[];let p=0;
+ for(let b=0;b<b1+b2;b++){const n=b<b1?n1:n2,blk=d.slice(p,p+=n);const r=Array(ec).fill(0);blk.forEach(x=>{const f=x^r.shift();r.push(0);for(let i=0;i<ec;i++)r[i]^=mul(gen[i+1],f)});D.push(blk);E.push(r)}
+ const out=[];for(let i=0;i<Math.max(n1,n2);i++)D.forEach(b=>{if(i<b.length)out.push(b[i])});for(let i=0;i<ec;i++)E.forEach(b=>out.push(b[i]));
+ const ver=v+1,N=17+4*ver,M=[...Array(N)].map(()=>Array(N).fill(null));
+ const set=(x,y,c)=>{if(x>=0&&y>=0&&x<N&&y<N)M[y][x]=c?1:0};
+ for(const[cx,cy]of[[3,3],[N-4,3],[3,N-4]])for(let y=-4;y<=4;y++)for(let x=-4;x<=4;x++){const m=Math.max(Math.abs(x),Math.abs(y));set(cx+x,cy+y,m!==2&&m!==4)}
+ for(const ay of A[v])for(const ax of A[v]){if(M[ay][ax]!==null)continue;for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++)set(ax+x,ay+y,Math.max(Math.abs(x),Math.abs(y))!==1)}
+ for(let i=8;i<N-8;i++){if(M[6][i]===null)set(i,6,i%2==0);if(M[i][6]===null)set(6,i,i%2==0)}
+ let rem=0;for(let i=0;i<10;i++)rem=(rem<<1)^((rem>>9)*0x537);const fmt=(rem&1023)^0x5412,f=i=>fmt>>i&1;
+ for(let i=0;i<6;i++)set(8,i,f(i));set(8,7,f(6));set(8,8,f(7));set(7,8,f(8));for(let i=9;i<15;i++)set(14-i,8,f(i));
+ for(let i=0;i<8;i++)set(N-1-i,8,f(i));for(let i=8;i<15;i++)set(8,N-15+i,f(i));set(8,N-8,1);
+ let k=0;for(let right=N-1;right>=1;right-=2){if(right===6)right=5;for(let i=0;i<N;i++)for(let j=0;j<2;j++){const x=right-j,y=((right+1)&2)===0?N-1-i:i;if(M[y][x]!==null)continue;let c=k<out.length*8?out[k>>3]>>(7-(k&7))&1:0;k++;M[y][x]=c^((x+y)%2===0?1:0)}}
+ let path='';M.forEach((r,y)=>r.forEach((c,x)=>{if(c)path+=`M${x+4} ${y+4}h1v1h-1z`}));
+ return `<svg viewBox="0 0 ${N+8} ${N+8}" shape-rendering="crispEdges" style="width:100%;max-width:230px;border-radius:14px" role="img" aria-label="UPI QR code"><rect width="100%" height="100%" fill="#fff"/><path d="${path}" fill="#000"/></svg>`}
+const PLANS=[{id:'h6',name:'6-Month All-Access',desc:'All 3 Bots · 180 Days',price:99,was:199,days:180,stars:75},
+{id:'y1',name:'1-Year All-Access',desc:'All 3 Bots · 365 Days',price:175,was:349,days:365,stars:130},
+{id:'m3',name:'All 3 Bots — Monthly',desc:'30 Days',price:39,was:57,days:30,stars:30},
+{id:'m1',name:'Single Bot — Monthly',desc:'VidoyPlayer · 30 Days',price:32,days:30,stars:25}];
+let sel=PLANS.find(p=>p.id===new URLSearchParams(location.search).get('plan'))||PLANS[2],how='stars';
+const stars=p=>Number((cfg().stars||{})[p.id]||p.stars);
+function status(){const m=me(),r=list('vip').filter(v=>v.userId===m.id),a=r.find(isActive);$('#status').innerHTML=a?`<span class="pill Active">✓ Ad-Free Active till ${new Date(a.expiresAt).toLocaleDateString('en-IN')}</span>`:r[0]?`<span class="pill ${esc(r[0].status)}">Last request: ${esc(r[0].status)}</span>`:''}
+function plans(){$('#plans').innerHTML=PLANS.map(p=>`<div class="card row" data-p="${p.id}" style="cursor:pointer;${p===sel?'border-color:var(--vi);box-shadow:0 0 22px rgba(139,92,246,.35)':''}"><div class="grow"><b>${p.name}</b><p class="mu">${p.desc} · ⭐ ${stars(p)}</p></div><div style="text-align:right">${p.was?`<s class="mu">₹${p.was}</s> `:''}<b style="font-size:18px">₹${p.price}</b></div></div>`).join('')}
+$('#plans').onclick=e=>{const c=e.target.closest('[data-p]');if(c){sel=PLANS.find(p=>p.id===c.dataset.p);plans();pane()}};
+function method(m){how=m;$('#tStars').classList.toggle('on',m==='stars');$('#tUpi').classList.toggle('on',m==='upi');pane()}
+function record(method_,status_,ref,amount){const m=me();const r={id:uid(),userId:m.id,name:m.name,username:($('#uname')&&$('#uname').value.trim().replace(/^@/,''))||m.username,plan:sel.name,planId:sel.id,days:sel.days,amount,method:method_,ref,status:status_,createdAt:Date.now(),expiresAt:status_==='Active'?Date.now()+sel.days*864e5:0};write(K.vip,[r,...list('vip')]);status();return r}
+function upiLink(){const c=cfg();return `upi://pay?pa=${encodeURIComponent(c.upiId||'yourname@upi').replace('%40','@')}&pn=VidoyPlayer&am=${sel.price}&cu=INR&tn=${encodeURIComponent('VIP '+sel.id)}`}
+function pane(){const c=cfg(),ok=!!c.upiId;
+ if(how==='stars')$('#pane').innerHTML=`<div class="card" style="text-align:center"><h1>⭐ ${stars(sel)}</h1><p class="mu">${sel.name} (XTR)</p><button class="btn pri full" style="margin-top:10px" onclick="run(payStars)">Pay with Telegram Stars</button><p class="mu" style="margin-top:8px">VIP activates after Telegram confirms payment.</p></div>`;
+ else if(inTG)$('#pane').innerHTML='<div class="card"><h2>Use Stars here</h2><p class="mu">Inside Telegram, digital plans can only be bought with Telegram Stars.</p></div>';
+ else $('#pane').innerHTML=`<div class="card" style="text-align:center">${ok?qrSVG(upiLink()):'<p class="pill Pending">UPI is not set up yet</p>'}<h2 style="margin-top:8px">₹${sel.price}</h2>${ok?`<div class="row" style="justify-content:center"><b>${esc(c.upiId)}</b><button class="btn" id="cp">Copy</button></div><a class="btn pri full" style="margin-top:10px" href="${esc(upiLink())}">Open UPI app</a><ol class="mu" style="text-align:left;margin:12px 0 0 18px"><li>Scan the QR or open your UPI app</li><li>Pay exactly ₹${sel.price}</li><li>Copy the 12-digit UTR and submit it below</li></ol><input id="uname" placeholder="Telegram @username"><input id="utr" inputmode="numeric" placeholder="UTR / Transaction ID"><button class="btn ok full" onclick="submitUTR()">Submit for approval</button>`:''}</div>`;
+ const b=$('#cp');if(b)b.onclick=()=>copy(c.upiId)}
+async function payStars(){if(!inTG)return toast('Open this page inside Telegram to pay with Stars');if(!cfg().apiUrl)return toast('Stars checkout is not set up yet');
+ const r=await api('/invoice',{plan:sel.id,stars:stars(sel)});if(!r||!r.invoiceUrl)throw Error('No invoice from server');const p=sel,n=stars(sel);
+ TG.openInvoice(r.invoiceUrl,s=>{if(s==='paid'){sel=p;record('Stars','Active',r.payload||'',p.price);toast(`Paid ${n} Stars. Ad-Free active`)}else toast('Payment '+s)})}
+function submitUTR(){const u=$('#utr').value.trim();if(!/^\d{12}$/.test(u))return toast('Enter the 12-digit UTR');if(list('vip').some(v=>v.ref===u))return toast('This UTR was already submitted');if(!$('#uname').value.trim())return toast('Enter your @username');
+ const r=record('UPI','Pending',u,sel.price);$('#utr').value='';api('/vip-request',{record:r}).then(x=>toast(x?'Request sent for approval':'Saved on this device only'),()=>toast('Server unreachable. Send UTR to support'))}
+topbar('@VidoyPayBot');plans();method('stars');status();
+Promise.all([tgReady,hydrate()]).then(()=>{plans();pane();status()});
+</script>
+</body>
+</html>
