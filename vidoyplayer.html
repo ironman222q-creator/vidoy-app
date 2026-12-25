@@ -34,9 +34,15 @@ select option{background:#12121b}
 .spin{width:30px;height:30px;margin:0 auto 8px;border:3px solid var(--line);border-top-color:var(--vi);border-radius:50%;animation:s .7s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
 #logo{display:inline-block;filter:drop-shadow(0 0 28px rgba(139,92,246,.7));cursor:pointer;user-select:none}
 
-/* ===== Modern Video Stage & Controls ===== */
+/* ===== VIP Top Bar above Video Frame ===== */
+.vip-top-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:linear-gradient(135deg,rgba(139,92,246,.28),rgba(245,158,11,.18));border-bottom:1px solid rgba(255,255,255,.12);cursor:pointer}
+.vip-top-bar:active{opacity:.85}
+.vip-top-txt{font-size:12.5px;font-weight:700;color:#fff;display:flex;align-items:center;gap:6px}
+.vip-top-btn{padding:6px 12px;border-radius:99px;background:linear-gradient(135deg,#f59e0b,#f97316);color:#111;font-size:11.5px;font-weight:800;white-space:nowrap;border:0;cursor:pointer}
+
+/* ===== Modern Video Stage & Controls (No Cropping) ===== */
 #stage{position:relative;background:#000;width:100%;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.5)}
-#stage.v{height:calc(100vh - 140px);min-height:430px;max-height:76vh}
+#stage.v{height:calc(100vh - 112px);min-height:460px;max-height:82vh}
 #stage.h{aspect-ratio:16/9}
 #stage canvas,#stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:transform .25s ease}
 #stage.cover canvas,#stage.cover video{object-fit:cover}
@@ -50,7 +56,7 @@ select option{background:#12121b}
 #big{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:70px;height:70px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(15,15,24,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff;font-size:26px;z-index:3;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 12px 34px rgba(0,0,0,.5);transition:opacity .25s,transform .15s}
 #big:active{transform:translate(-50%,-50%) scale(.92)}
 #stage.playing.advance #big{opacity:0;pointer-events:none}
-#stage.playing #big{opacity:.0;pointer-events:none}
+#stage.playing #big{opacity:0;pointer-events:none}
 .h #big{width:56px;height:56px;font-size:22px}
 
 #cue{position:absolute;bottom:98px;left:50%;transform:translateX(-50%);white-space:nowrap;z-index:2;background:rgba(15,15,24,.6);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.16);padding:5px 12px;border-radius:99px;font-size:11.5px;color:#e5e5f5;pointer-events:none}
@@ -61,6 +67,8 @@ select option{background:#12121b}
 
 .ctrl-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:nowrap}
 .ctrl-left,.ctrl-right{display:flex;align-items:center;gap:6px;min-width:0}
+.simple .ctrl-left{flex:1}
+.simple .ctrl-right{gap:8px}
 .ctrl-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:36px;min-width:36px;padding:0 10px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.10);color:#fff;font:600 12.5px system-ui;cursor:pointer;white-space:nowrap;transition:transform .12s,background .15s}
 .ctrl-btn:active{transform:scale(.93)}
 #time{font-variant-numeric:tabular-nums;font-size:12px;font-weight:600;color:#e8e8f5;white-space:nowrap}
@@ -94,6 +102,10 @@ select option{background:#12121b}
  <p class="mu" id="foot" style="text-align:center;padding:16px;letter-spacing:2px">POWERED BY VIDOY ENGINE</p>
 </div>
 <div id="player" class="hide">
+ <div id="vipTop" class="vip-top-bar" onclick="goVIP()">
+  <span class="vip-top-txt">⭐ Go VIP — Ad-Free HD &amp; Fast Download</span>
+  <button type="button" class="vip-top-btn">Get VIP →</button>
+ </div>
  <div id="stage"><canvas id="cv"></canvas><video id="vd" playsinline preload="metadata"></video>
   <div class="top-bar-overlay">
    <button class="glass-pill" onclick="goHome()">← Home</button>
@@ -176,7 +188,7 @@ const DEMOS=[{id:'demo916',title:'Neon Rain (Demo 9:16)',url:'',thumb:'',ratio:'
 const vd=$('#vd'),cv=$('#cv'),ctx=cv.getContext('2d'),stage=$('#stage');
 let cur=null,fake=false,F={t:0,d:30,paused:true,rate:1},muted=false,last=0,mode=read('vidoy_mode','simple');
 const all=()=>{const v=list('videos');return v.concat(DEMOS.filter(d=>!v.some(x=>x.id===d.id)))};
-function renderVIP(){const a=isCurrentUserAdFree();$('#promo').innerHTML=a?'<span class="pill Active">✓ Ad-Free Active</span>':'<b class="grow">PRE-NEW YEAR SALE! 50% OFF VIP</b><button class="btn pri" onclick="goVIP()">Get VIP →</button>';$('#adfree').classList.toggle('hide',a)}
+function renderVIP(){const a=isCurrentUserAdFree();$('#promo').innerHTML=a?'<span class="pill Active">✓ Ad-Free Active</span>':'<b class="grow">PRE-NEW YEAR SALE! 50% OFF VIP</b><button class="btn pri" onclick="goVIP()">Get VIP →</button>';$('#adfree').classList.toggle('hide',a);if($('#vipTop'))$('#vipTop').classList.toggle('hide',a)}
 function goVIP(plan='m3'){location.href='vidoy-paybot.html?plan='+plan}
 function parse(s){s=String(s||'').trim();if(!s)return null;
  try{const u=new URL(s),id=u.searchParams.get('startapp')||u.searchParams.get('tapp')||u.searchParams.get('tgWebAppStartParam');if(id)return{id,altId:id.split('_').pop()};
@@ -186,7 +198,7 @@ function parse(s){s=String(s||'').trim();if(!s)return null;
  return{id:clean,altId:clean.split('_').pop()}}
 function lookup(s){const p=parse(s);if(!p)return toast('Paste a link or code first');const v=p.video||all().find(x=>String(x.id)===p.id||String(x.startapp||'')===p.id||(p.altId&&String(x.id)===p.altId));if(!v)return toast('Video not found; playing demo preview');open_(v)}
 function open_(v){if(typeof v==='string')v=all().find(x=>x.id===v);if(!v)return toast('Video not found');$('#fetching').classList.remove('hide');$('#fetching').scrollIntoView({block:'center'});setTimeout(()=>show(v),600)}
-function show(v){unrotate();cur=v;$('#fetching').classList.add('hide');$('#home').classList.add('hide');$('#player').classList.remove('hide');
+function show(v){unrotate();cur=v;$('#fetching').classList.add('hide');$('#home').classList.add('hide');$('#player').classList.remove('hide');renderVIP();
  $('#vtitle').textContent=v.title;setRatio(v.ratio==='16:9'?'h':'v');F={t:0,d:30,paused:true,rate:1};vd.pause();
  const url=safeUrl(v.url||v.src||v.stream);fake=!url;vd.classList.toggle('hide',fake);cv.classList.toggle('hide',!fake);
  if(url){vd.src=url;vd.muted=muted;vd.poster=safeUrl(v.thumb)}else vd.removeAttribute('src');
