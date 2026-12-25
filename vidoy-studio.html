@@ -181,7 +181,7 @@ function add(items){
   const clean=dedupeVideos(all);
   write(K.videos,clean);
   if(addedIds.length){
-    setBatchIds(addedIds); // Sirf is naye batch ki IDs save hongi
+    setBatchIds(addedIds);
     toast(`Added ${addedIds.length} new video(s)`+(items.length-addedIds.length?`, ${items.length-addedIds.length} duplicate skipped`:''));
     queue();
     maybeAutoPush();
@@ -215,8 +215,10 @@ $('#queue').onclick=e=>{const a=e.target.dataset.a;if(!a)return;const all=list('
  if(a==='del'&&confirm('Delete this video?')){const next=all.filter(v=>v!==x);write(K.videos,next);setBatchIds(getBatchIds().filter(id=>id!==x.id));queue();maybeAutoPush()}
  if(a==='edit'){const m=modal(`<h2>Edit video</h2><input id="eT" value="${esc(x.title)}" placeholder="Title"><input id="eU" value="${esc(x.url)}" placeholder="Video URL"><input id="eI" value="${esc(x.thumb)}" placeholder="Thumbnail URL"><select id="eR">${['Auto','9:16','16:9'].map(r=>`<option ${r===x.ratio?'selected':''}>${r}</option>`).join('')}</select><button class="btn pri full" id="es">Save</button>`);
   m.querySelector('#es').onclick=()=>{const u=$('#eU').value.trim();if(!safeUrl(u))return toast('Invalid URL');Object.assign(x,{title:$('#eT').value.trim()||x.title,url:u,thumb:safeUrl($('#eI').value),ratio:$('#eR').value});write(K.videos,dedupeVideos(all));m.remove();queue();maybeAutoPush()}}};
+
 $$('[data-t]').forEach(b=>b.onclick=()=>{$$('[data-t]').forEach(x=>x.classList.toggle('on',x===b));$$('.pane').forEach(p=>p.classList.toggle('hide',p.id!==b.dataset.t))});
-$$('[data-s]').forEach(b=>b.onclick=()=>{$$('[data-s]').forEach(x=>x.classList.toggle('on',x===b));$$('.sub').forEach(p=>p.classList.toggle('hide',p.dataset.id!==b.dataset.s&&!(p.id==='bIWrap'&&b.dataset.s==='bI')))});
+$$('[data-s]').forEach(b=>b.onclick=()=>{$$('[data-s]').forEach(x=>x.classList.toggle('on',x===b));const t=b.dataset.s;$('#bL').classList.toggle('hide',t!=='bL');$('#bIWrap').classList.toggle('hide',t!=='bI');$('#bT').classList.toggle('hide',t!=='bT')});
+
 const BF=[['botToken','Bot Token (this device only)','password'],['channelId','Channel ID'],['webhookUrl','Webhook URL'],['botLink','Mini App link, e.g. https://t.me/VidoyPlayerBot/player'],['apiUrl','Worker / Server URL'],['upiId','UPI ID']];
 function sync(){const c=cfg();$('#sync').innerHTML=BF.map(([k,p,t])=>`<input id="c_${k}" type="${t||'text'}" placeholder="${p}" value="${esc(c[k]??'')}">`).join('')+`<label class="row" style="margin:6px 0"><input type="checkbox" id="c_autoPush" style="width:auto" ${c.autoPush?'checked':''}> Auto-Push videos.json on changes</label>`+ghForm()+`<div class="grid2" style="margin-top:8px"><button class="btn" id="pull">Pull from GitHub</button><button class="btn" id="push">Push to GitHub</button></div><button class="btn pri full" style="margin-top:8px" id="save">Save Config</button>`;
  $('#sum').textContent=patLabel();
