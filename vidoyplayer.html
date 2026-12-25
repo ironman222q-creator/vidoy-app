@@ -115,7 +115,7 @@ select option{background:#12121b}
  <p class="mu" id="foot" style="text-align:center;padding:16px;letter-spacing:2px">POWERED BY VIDOY ENGINE</p>
 </div>
 <div id="player" class="hide">
- <div id="vipTop" class="vip-top-bar" onclick="goVIP()">
+ <div id="vipTop" class="vip-top-bar" data-ad-gate="1" onclick="goVIP()">
   <span class="vip-top-txt">⭐ Go VIP — Ad-Free HD &amp; Fast Download</span>
   <button type="button" class="vip-top-btn">Get VIP →</button>
  </div>
@@ -158,6 +158,13 @@ select option{background:#12121b}
     <button class="btn" id="mA" onclick="setMode('advance')">Advance Player</button>
    </div>
    <button class="btn bad full" style="margin-top:10px" onclick="report()">⚑ Report Issue</button>
+  </div>
+  <div class="card row" id="taskAdCard" style="justify-content:space-between">
+   <div class="grow">
+    <b>Sponsored Task</b>
+    <p class="mu">Complete a quick task to support VidoyPlayer</p>
+   </div>
+   <button class="btn pri" type="button" onclick="openTaskAd()">Open</button>
   </div>
   <h2 id="upnextTitle" style="margin-top:16px">Up Next</h2>
   <div id="upnext"></div>
@@ -211,7 +218,7 @@ function syncMuteIcon(){$('#muteIc').innerHTML=muted?IC.mute:IC.vol}
 const DEMOS=[{id:'demo916',title:'Neon Rain (Demo 9:16)',url:'',thumb:'',ratio:'9:16'},{id:'demo169',title:'Aurora Drive (Demo 16:9)',url:'',thumb:'',ratio:'16:9'}];
 const vd=$('#vd'),cv=$('#cv'),ctx=cv.getContext('2d'),stage=$('#stage'),player=$('#player');
 let cur=null,fake=false,F={t:0,d:30,paused:true,rate:1},muted=false,last=0,mode=read('vidoy_mode','simple'),lastIc='';
-let barTimer=null;
+let barTimer=null,midShown=false,adBusy=false,adLast=0;
 const all=()=>{const v=list('videos');return v.concat(DEMOS.filter(d=>!v.some(x=>x.id===d.id)))};
 const paused=()=>fake?F.paused:vd.paused;
 
@@ -220,6 +227,47 @@ function hideBar(){if(!paused())stage.classList.add('bar-hidden')}
 function clearBarTimer(){clearTimeout(barTimer);barTimer=null}
 function armBarTimer(ms=2000){clearBarTimer();if(paused())return;barTimer=setTimeout(hideBar,ms)}
 function bumpBar(){showBar();armBarTimer(2000)}
+
+async function showAd(reason='general',force=false){
+ const c=cfg();
+ if(isCurrentUserAdFree()||c.github.pat||adBusy)return;
+ const cd=(c.adCooldown??15)*1000;
+ if(!force&&Date.now()-adLast<cd)return;
+ adBusy=true;adLast=Date.now();
+ const limit=p=>Promise.race([p,new Promise((_,n)=>setTimeout(n,8000))]);
+ const blocks=[c.adsgramBlockId||'67957',c.adsgramFallbackId||'Int-67958'].filter(Boolean);
+ try{
+  for(const id of blocks){
+   try{if(!window.Adsgram)await limit(loadScript('https://sad.adsgram.ai/js/sad.min.js'));
+    await Adsgram.init({blockId:String(id)}).show();return}catch(e){}
+  }
+  if(/^\d+$/.test(c.monetagZoneId||'')){
+   try{const fn='show_'+c.monetagZoneId;if(!window[fn])await limit(loadScript('https://libtl.com/sdk.js',{'data-zone':c.monetagZoneId,'data-sdk':fn}));await window[fn]()}catch(e){}
+  }
+ }finally{adBusy=false}
+}
+async function openTaskAd(){
+ const c=cfg(),taskId=c.adsgramTaskId||'task-67959';
+ try{if(!window.Adsgram)await loadScript('https://sad.adsgram.ai/js/sad.min.js');
+  const ctrl=Adsgram.init({blockId:String(taskId)});
+  if(typeof ctrl.show==='function')await ctrl.show();
+  else toast('Task unit ready: '+taskId);
+ }catch(e){toast('Task ad unavailable right now')}
+}
+
+/* Touch gate for any action outside #stage & #bar inside #player */
+let gateBypass=false;
+player.addEventListener('click',async e=>{
+ if(gateBypass||player.classList.contains('hide'))return;
+ if(e.target.closest('#stage')||e.target.closest('#taskAdCard'))return;
+ const target=e.target.closest('button,a,[onclick],[data-ad-gate]');
+ if(!target)return;
+ e.preventDefault();e.stopPropagation();
+ await showAd('tap',false);
+ gateBypass=true;
+ try{if(target.tagName==='A'&&target.href)location.href=target.href;else target.click()}
+ finally{setTimeout(()=>{gateBypass=false},120)}
+},true);
 
 function renderVIP(){const a=isCurrentUserAdFree();$('#promo').innerHTML=a?'<span class="pill Active">✓ Ad-Free Active</span>':'<b class="grow">PRE-NEW YEAR SALE! 50% OFF VIP</b><button class="btn pri" onclick="goVIP()">Get VIP →</button>';$('#adfree').classList.toggle('hide',a);if($('#vipTop'))$('#vipTop').classList.toggle('hide',a)}
 function goVIP(plan='m3'){location.href='vidoy-paybot.html?plan='+plan}
@@ -231,7 +279,7 @@ function parse(s){s=String(s||'').trim();if(!s)return null;
  return{id:clean,altId:clean.split('_').pop()}}
 function lookup(s){const p=parse(s);if(!p)return toast('Paste a link or code first');const v=p.video||all().find(x=>String(x.id)===p.id||String(x.startapp||'')===p.id||(p.altId&&String(x.id)===p.altId));if(!v)return toast('Video not found; playing demo preview');open_(v)}
 function open_(v){if(typeof v==='string')v=all().find(x=>x.id===v);if(!v)return toast('Video not found');$('#fetching').classList.remove('hide');$('#fetching').scrollIntoView({block:'center'});setTimeout(()=>show(v),600)}
-function show(v){unrotate();clearBarTimer();showBar();cur=v;$('#fetching').classList.add('hide');$('#home').classList.add('hide');player.classList.remove('hide');document.body.classList.add('in-player');renderVIP();
+function show(v){unrotate();clearBarTimer();showBar();midShown=false;cur=v;$('#fetching').classList.add('hide');$('#home').classList.add('hide');player.classList.remove('hide');document.body.classList.add('in-player');renderVIP();
  $('#vtitle').textContent=v.title;setRatio(v.ratio==='16:9'?'h':'v');F={t:0,d:30,paused:true,rate:1};vd.pause();
  const url=safeUrl(v.url||v.src||v.stream);fake=!url;vd.classList.toggle('hide',fake);cv.classList.toggle('hide',!fake);
  if(url){vd.src=url;vd.muted=muted;vd.poster=safeUrl(v.thumb)}else vd.removeAttribute('src');
@@ -242,6 +290,7 @@ function setRatio(r){stage.classList.remove('v','h');stage.classList.add(r);$('#
 vd.onloadedmetadata=()=>{if(cur&&cur.ratio==='Auto')setRatio(vd.videoWidth>vd.videoHeight?'h':'v')};
 vd.onplay=()=>{showBar();armBarTimer(2000)};
 vd.onpause=()=>{clearBarTimer();showBar()};
+vd.ontimeupdate=()=>{if(!midShown&&vd.duration>10&&vd.currentTime>=vd.duration*0.5){midShown=true;vd.pause();showAd('mid',true).finally(()=>vd.play().catch(()=>{}))}};
 vd.onerror=()=>{if(!vd.getAttribute('src'))return;fake=true;vd.classList.add('hide');cv.classList.remove('hide');toast('Video could not load. Showing preview')};
 
 function onStageTap(){
@@ -252,9 +301,14 @@ function onStageTap(){
 vd.onclick=cv.onclick=()=>onStageTap();
 
 function goHome(){unrotate();clearBarTimer();showBar();vd.pause();F.paused=true;cur=null;player.classList.add('hide');document.body.classList.remove('in-player');$('#home').classList.remove('hide');renderVIP()}
-function toggle(){
- if(fake){F.paused=!F.paused;if(F.paused){clearBarTimer();showBar()}else{showBar();armBarTimer(2000)}}
- else vd.paused?vd.play().catch(()=>toast('Tap play again')):vd.pause()
+async function toggle(){
+ if(fake){
+  if(F.paused){await showAd('start',false);F.paused=false;showBar();armBarTimer(2000)}
+  else{F.paused=true;clearBarTimer();showBar()}
+  return;
+ }
+ if(vd.paused){await showAd('start',false);vd.play().catch(()=>toast('Tap play again'))}
+ else vd.pause();
 }
 function toggleMute(){muted=!muted;vd.muted=muted;syncMuteIcon();bumpBar()}
 $('#seek').oninput=e=>{const x=e.target.value/1000;if(fake)F.t=x*F.d;else if(vd.duration)vd.currentTime=x*vd.duration;bumpBar()};
@@ -268,7 +322,7 @@ addEventListener('resize',size);
 function setMode(m){mode=m;write('vidoy_mode',m);player.classList.remove('simple','advance');player.classList.add(m);stage.classList.remove('simple','advance');stage.classList.add(m);$('#mS').classList.toggle('pri',m==='simple');$('#mA').classList.toggle('pri',m==='advance');if($('#modeBadge'))$('#modeBadge').textContent=m==='advance'?'Advance Mode':'Simple Mode'}
 const mmss=s=>isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'0:00';
 function frame(ts){const dt=Math.min((ts-last)/1000,.1)||0;last=ts;
- if(cur){if(fake&&!F.paused)F.t=(F.t+dt*F.rate)%F.d;
+ if(cur){if(fake&&!F.paused){F.t=(F.t+dt*F.rate)%F.d;if(!midShown&&F.t>=F.d*0.5){midShown=true;F.paused=true;showAd('mid',true).finally(()=>{F.paused=false})}}
   const t=fake?F.t:vd.currentTime,d=fake?F.d:vd.duration||0,p=paused();
   $('#time').textContent=mmss(t)+' / '+mmss(d);$('#seek').value=d?t/d*1000:0;
   const k=p?'play':'pause';if(lastIc!==k){lastIc=k;$('#bigIc').innerHTML=IC[k];$('#ppIc').innerHTML=IC[k]}stage.classList.toggle('playing',!p);
@@ -277,14 +331,9 @@ function frame(ts){const dt=Math.min((ts-last)/1000,.1)||0;last=ts;
    for(let i=0;i<6;i++){const x=w/2+Math.sin(F.t*.6+i*2)*w*.4,y=h/2+Math.cos(F.t*.4+i)*h*.4,g=ctx.createRadialGradient(x,y,0,x,y,190);g.addColorStop(0,`hsla(${240+i*28},85%,60%,.55)`);g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.fillRect(0,0,w,h)}
    ctx.fillStyle='#fff';ctx.font='600 20px system-ui';ctx.textAlign='center';ctx.fillText('VIDOY PREVIEW',w/2,h*.3)}}
  requestAnimationFrame(frame)}
-let adLast=0;
-async function showAd(){const c=cfg();if(isCurrentUserAdFree()||c.github.pat||Date.now()-adLast<(c.adCooldown??60)*1000)return;adLast=Date.now();
- const limit=p=>Promise.race([p,new Promise((_,n)=>setTimeout(n,8000))]);
- if(c.adsgramBlockId){try{if(!window.Adsgram)await limit(loadScript('https://sad.adsgram.ai/js/sad.min.js'));await Adsgram.init({blockId:String(c.adsgramBlockId)}).show();return}catch(e){}}
- if(/^\d+$/.test(c.monetagZoneId||'')){try{const fn='show_'+c.monetagZoneId;if(!window[fn])await limit(loadScript('https://libtl.com/sdk.js',{'data-zone':c.monetagZoneId,'data-sdk':fn}));await window[fn]()}catch(e){}}}
-async function download(){const v=cur,u=safeUrl(v&&(v.url||v.src||v.stream));if(!u)return toast('Demo preview has no file to download');await showAd();
+async function download(){const v=cur,u=safeUrl(v&&(v.url||v.src||v.stream));if(!u)return toast('Demo preview has no file to download');await showAd('download',false);
  if(inTG&&!u.startsWith('blob:'))return TG.openLink(u);const a=document.createElement('a');a.href=u;a.download=v.title+'.mp4';a.target='_blank';a.rel='noopener';document.body.append(a);a.click();a.remove()}
-async function next(){vd.pause();F.paused=true;await showAd();const a=all(),i=a.findIndex(x=>x.id===cur.id);show(a[(i+1)%a.length])}
+async function next(){vd.pause();F.paused=true;await showAd('next',false);const a=all(),i=a.findIndex(x=>x.id===cur.id);show(a[(i+1)%a.length])}
 const ISSUES={Playback:['Video not loading','Keeps buffering','No sound','Audio out of sync','Black screen','Wrong aspect ratio'],'File/Safety':['Copyright violation','Illegal or harmful content','Sexual content / minor safety','Violent content','Scam or malware','Wrong title or thumbnail']};
 function report(){const v=cur;let cat='Playback';const m=modal(`<h2>Report Issue</h2><div class="tabs"><button class="btn on" data-c="Playback">Playback Issue</button><button class="btn" data-c="File/Safety">File / Safety</button></div><select id="reason"></select><textarea id="notes" rows="3" placeholder="Notes (optional)"></textarea><button class="btn pri full" id="send">Submit Report</button><button class="btn full" data-close style="margin-top:8px">Cancel</button>`);
  const fill=()=>m.querySelector('#reason').innerHTML=ISSUES[cat].map(o=>`<option>${o}</option>`).join('');fill();
@@ -296,7 +345,7 @@ function pinPad(){let p='';const m=modal(`<h2 style="text-align:center">Enter PI
  m.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(k==='✕')return m.remove();p=k==='⌫'?p.slice(0,-1):p+k;m.querySelector('#dots').textContent='●'.repeat(p.length)+'○'.repeat(4-p.length);if(p.length===4){if(p==='4861'){m.remove();vault()}else{p='';m.querySelector('#dots').textContent='○○○○';toast('Wrong PIN')}}})}
 function vault(){const c=cfg(),f=(k,p,t='text')=>`<input id="v_${k}" type="${t}" placeholder="${p}" value="${esc(c[k]??'')}">`;
  const m=modal(`<h2>Vault</h2>${f('botToken','Bot Token (stays on this device)','password')}${f('apiUrl','Worker / Server URL')}${f('adsgramBlockId','Adsgram Block ID')}${f('monetagZoneId','Monetag Zone ID')}${f('adCooldown','Ad cooldown seconds','number')}${f('upiId','UPI ID')}${ghForm()}<button class="btn pri full" id="vsave" style="margin:10px 0">Save</button><button class="btn ok full" id="vvip">VIP override: 30 days on this device</button><button class="btn full" data-close style="margin-top:8px">Close</button>`);
- m.querySelector('#vsave').onclick=()=>{ghSave();const n=cfg();['botToken','apiUrl','adsgramBlockId','monetagZoneId','upiId'].forEach(k=>n[k]=$('#v_'+k).value.trim());n.adCooldown=Number($('#v_adCooldown').value||60);saveCfg(n);toast('Saved')};
+ m.querySelector('#vsave').onclick=()=>{ghSave();const n=cfg();['botToken','apiUrl','adsgramBlockId','monetagZoneId','upiId'].forEach(k=>n[k]=$('#v_'+k).value.trim());n.adCooldown=Number($('#v_adCooldown').value||15);saveCfg(n);toast('Saved')};
  m.querySelector('#vvip').onclick=()=>{const u=me();write(K.vip,[{id:uid(),userId:u.id,name:u.name,username:u.username,plan:'Override 30d',amount:0,method:'Manual',ref:'',status:'Active',createdAt:Date.now(),expiresAt:Date.now()+30*864e5},...list('vip')]);renderVIP();toast('VIP active on this device')}}
 taps($('#logo'),5,pinPad);taps($('#foot'),3,pinPad);
 topbar('VidoyPlayer');setMode(mode);syncMuteIcon();renderVIP();requestAnimationFrame(frame);
