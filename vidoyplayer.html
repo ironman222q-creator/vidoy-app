@@ -54,17 +54,19 @@ select option{background:#12121b}
 #stage.cover canvas,#stage.cover video{object-fit:cover}
 #stage.rot{position:fixed;z-index:80;top:50%;left:50%;transform:translate(-50%,-50%) rotate(90deg);border-radius:0;background:#07070c}
 
-#big{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;border:1.5px solid rgba(255,255,255,.55);background:rgba(15,15,24,.55);color:#fff;z-index:3;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#big{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;border:1.5px solid rgba(255,255,255,.55);background:rgba(15,15,24,.55);color:#fff;z-index:3;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:opacity .22s ease}
 #big:active{transform:translate(-50%,-50%) scale(.92)}
-#stage.playing.advance #big,#stage.playing #big{opacity:0;pointer-events:none}
+#stage.playing.bar-hidden #big{opacity:0;pointer-events:none}
 #big svg{width:24px;height:24px}
 .h #big{width:52px;height:52px}
 
-#cue{position:absolute;bottom:104px;left:50%;transform:translateX(-50%);white-space:nowrap;z-index:2;background:rgba(15,15,24,.58);border:1px solid rgba(255,255,255,.16);padding:5px 12px;border-radius:99px;font-size:11.5px;color:#e5e5f5;pointer-events:none}
+#cue{position:absolute;bottom:104px;left:50%;transform:translateX(-50%);white-space:nowrap;z-index:2;background:rgba(15,15,24,.58);border:1px solid rgba(255,255,255,.16);padding:5px 12px;border-radius:99px;font-size:11.5px;color:#e5e5f5;pointer-events:none;transition:opacity .22s ease}
 .h #cue,#stage.rot #cue{display:none}
+#stage.bar-hidden #cue{opacity:0}
 
-/* Transparent Controls Overlay (Video Visible Behind) */
-#bar{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:24px 12px 12px;background:linear-gradient(180deg,transparent 0%,rgba(0,0,0,.38) 45%,rgba(0,0,0,.72) 100%)}
+/* Transparent Controls Overlay (2s Auto-Hide) */
+#bar{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:24px 12px 12px;background:linear-gradient(180deg,transparent 0%,rgba(0,0,0,.38) 45%,rgba(0,0,0,.72) 100%);transition:opacity .22s ease,transform .22s ease}
+#stage.bar-hidden #bar{opacity:0;transform:translateY(10px);pointer-events:none}
 #seek{width:100%;height:5px;margin:0 0 10px;padding:0;border:0;background:rgba(255,255,255,.28);border-radius:99px;accent-color:var(--vi);cursor:pointer;display:block}
 .ctrl-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
 .ctrl-left,.ctrl-right{display:flex;align-items:center;gap:6px;min-width:0;flex-shrink:0}
@@ -133,7 +135,7 @@ select option{background:#12121b}
     </div>
     <div class="ctrl-right">
      <button class="ctrl-btn icon-only" id="mute" onclick="toggleMute()" aria-label="Mute"><span id="muteIc"></span></button>
-     <button class="ctrl-btn adv" onclick="$('#speeds').classList.toggle('hide')" id="spd">1x</button>
+     <button class="ctrl-btn adv" onclick="bumpBar();$('#speeds').classList.toggle('hide')" id="spd">1x</button>
      <button id="rotBtn" onclick="rotate()" aria-label="Rotate video">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
       <span id="rotTxt">Rotate</span>
@@ -209,7 +211,16 @@ function syncMuteIcon(){$('#muteIc').innerHTML=muted?IC.mute:IC.vol}
 const DEMOS=[{id:'demo916',title:'Neon Rain (Demo 9:16)',url:'',thumb:'',ratio:'9:16'},{id:'demo169',title:'Aurora Drive (Demo 16:9)',url:'',thumb:'',ratio:'16:9'}];
 const vd=$('#vd'),cv=$('#cv'),ctx=cv.getContext('2d'),stage=$('#stage'),player=$('#player');
 let cur=null,fake=false,F={t:0,d:30,paused:true,rate:1},muted=false,last=0,mode=read('vidoy_mode','simple'),lastIc='';
+let barTimer=null;
 const all=()=>{const v=list('videos');return v.concat(DEMOS.filter(d=>!v.some(x=>x.id===d.id)))};
+const paused=()=>fake?F.paused:vd.paused;
+
+function showBar(){stage.classList.remove('bar-hidden')}
+function hideBar(){if(!paused())stage.classList.add('bar-hidden')}
+function clearBarTimer(){clearTimeout(barTimer);barTimer=null}
+function armBarTimer(ms=2000){clearBarTimer();if(paused())return;barTimer=setTimeout(hideBar,ms)}
+function bumpBar(){showBar();armBarTimer(2000)}
+
 function renderVIP(){const a=isCurrentUserAdFree();$('#promo').innerHTML=a?'<span class="pill Active">✓ Ad-Free Active</span>':'<b class="grow">PRE-NEW YEAR SALE! 50% OFF VIP</b><button class="btn pri" onclick="goVIP()">Get VIP →</button>';$('#adfree').classList.toggle('hide',a);if($('#vipTop'))$('#vipTop').classList.toggle('hide',a)}
 function goVIP(plan='m3'){location.href='vidoy-paybot.html?plan='+plan}
 function parse(s){s=String(s||'').trim();if(!s)return null;
@@ -220,7 +231,7 @@ function parse(s){s=String(s||'').trim();if(!s)return null;
  return{id:clean,altId:clean.split('_').pop()}}
 function lookup(s){const p=parse(s);if(!p)return toast('Paste a link or code first');const v=p.video||all().find(x=>String(x.id)===p.id||String(x.startapp||'')===p.id||(p.altId&&String(x.id)===p.altId));if(!v)return toast('Video not found; playing demo preview');open_(v)}
 function open_(v){if(typeof v==='string')v=all().find(x=>x.id===v);if(!v)return toast('Video not found');$('#fetching').classList.remove('hide');$('#fetching').scrollIntoView({block:'center'});setTimeout(()=>show(v),600)}
-function show(v){unrotate();cur=v;$('#fetching').classList.add('hide');$('#home').classList.add('hide');player.classList.remove('hide');document.body.classList.add('in-player');renderVIP();
+function show(v){unrotate();clearBarTimer();showBar();cur=v;$('#fetching').classList.add('hide');$('#home').classList.add('hide');player.classList.remove('hide');document.body.classList.add('in-player');renderVIP();
  $('#vtitle').textContent=v.title;setRatio(v.ratio==='16:9'?'h':'v');F={t:0,d:30,paused:true,rate:1};vd.pause();
  const url=safeUrl(v.url||v.src||v.stream);fake=!url;vd.classList.toggle('hide',fake);cv.classList.toggle('hide',!fake);
  if(url){vd.src=url;vd.muted=muted;vd.poster=safeUrl(v.thumb)}else vd.removeAttribute('src');
@@ -229,19 +240,30 @@ function show(v){unrotate();cur=v;$('#fetching').classList.add('hide');$('#home'
 $('#upnext').onclick=e=>{const c=e.target.closest('[data-id]');if(c)show(all().find(x=>x.id===c.dataset.id))};
 function setRatio(r){stage.classList.remove('v','h');stage.classList.add(r);$('#fit').classList.toggle('hide',r==='h')}
 vd.onloadedmetadata=()=>{if(cur&&cur.ratio==='Auto')setRatio(vd.videoWidth>vd.videoHeight?'h':'v')};
+vd.onplay=()=>{showBar();armBarTimer(2000)};
+vd.onpause=()=>{clearBarTimer();showBar()};
 vd.onerror=()=>{if(!vd.getAttribute('src'))return;fake=true;vd.classList.add('hide');cv.classList.remove('hide');toast('Video could not load. Showing preview')};
-vd.onclick=cv.onclick=()=>toggle();
-function goHome(){unrotate();vd.pause();F.paused=true;cur=null;player.classList.add('hide');document.body.classList.remove('in-player');$('#home').classList.remove('hide');renderVIP()}
-const paused=()=>fake?F.paused:vd.paused;
-function toggle(){if(fake){F.paused=!F.paused}else vd.paused?vd.play().catch(()=>toast('Tap play again')):vd.pause()}
-function toggleMute(){muted=!muted;vd.muted=muted;syncMuteIcon()}
-$('#seek').oninput=e=>{const x=e.target.value/1000;if(fake)F.t=x*F.d;else if(vd.duration)vd.currentTime=x*vd.duration};
+
+function onStageTap(){
+ if(paused()){toggle();return}
+ if(stage.classList.contains('bar-hidden')){bumpBar()}
+ else{clearBarTimer();hideBar()}
+}
+vd.onclick=cv.onclick=()=>onStageTap();
+
+function goHome(){unrotate();clearBarTimer();showBar();vd.pause();F.paused=true;cur=null;player.classList.add('hide');document.body.classList.remove('in-player');$('#home').classList.remove('hide');renderVIP()}
+function toggle(){
+ if(fake){F.paused=!F.paused;if(F.paused){clearBarTimer();showBar()}else{showBar();armBarTimer(2000)}}
+ else vd.paused?vd.play().catch(()=>toast('Tap play again')):vd.pause()
+}
+function toggleMute(){muted=!muted;vd.muted=muted;syncMuteIcon();bumpBar()}
+$('#seek').oninput=e=>{const x=e.target.value/1000;if(fake)F.t=x*F.d;else if(vd.duration)vd.currentTime=x*vd.duration;bumpBar()};
 $('#speeds').innerHTML=[.5,.75,1,1.25,1.5,2].map(r=>`<button class="pill" onclick="speed(${r})">${r}x</button>`).join('');
-function speed(r){F.rate=r;vd.defaultPlaybackRate=vd.playbackRate=r;$('#spd').textContent=r+'x';$('#speeds').classList.add('hide')}
+function speed(r){F.rate=r;vd.defaultPlaybackRate=vd.playbackRate=r;$('#spd').textContent=r+'x';$('#speeds').classList.add('hide');bumpBar()}
 function toggleFit(){const c=stage.classList.toggle('cover');$('#fit').textContent=c?'Contain':'Cover'}
 function size(){if(!stage.classList.contains('rot')){stage.style.width='';stage.style.height='';return}const vw=window.visualViewport?window.visualViewport.width:innerWidth;const vh=window.visualViewport?window.visualViewport.height:innerHeight;stage.style.width=vh+'px';stage.style.height=vw+'px'}
 function unrotate(){stage.classList.remove('rot');stage.style.width=stage.style.height='';document.body.style.overflow='';if($('#rotTxt'))$('#rotTxt').textContent='Rotate';try{TG&&TG.enableVerticalSwipes&&TG.enableVerticalSwipes()}catch(e){}}
-function rotate(){if(stage.classList.contains('rot'))return unrotate();stage.classList.add('rot');document.body.style.overflow='hidden';if($('#rotTxt'))$('#rotTxt').textContent='Exit';size();try{TG&&TG.disableVerticalSwipes&&TG.disableVerticalSwipes()}catch(e){}}
+function rotate(){if(stage.classList.contains('rot'))return unrotate();stage.classList.add('rot');document.body.style.overflow='hidden';if($('#rotTxt'))$('#rotTxt').textContent='Exit';size();bumpBar();try{TG&&TG.disableVerticalSwipes&&TG.disableVerticalSwipes()}catch(e){}}
 addEventListener('resize',size);
 function setMode(m){mode=m;write('vidoy_mode',m);player.classList.remove('simple','advance');player.classList.add(m);stage.classList.remove('simple','advance');stage.classList.add(m);$('#mS').classList.toggle('pri',m==='simple');$('#mA').classList.toggle('pri',m==='advance');if($('#modeBadge'))$('#modeBadge').textContent=m==='advance'?'Advance Mode':'Simple Mode'}
 const mmss=s=>isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'0:00';
