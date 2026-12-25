@@ -57,16 +57,17 @@ select option{background:#12121b}
  <div class="card pane hide" id="single"><input id="sU" placeholder="Video URL"><input id="sI" placeholder="Image / Thumbnail URL"><input id="sT" placeholder="Title (Optional — defaults to Video N)"><select id="sR"><option>Auto</option><option>9:16</option><option>16:9</option></select><button class="btn pri full" onclick="single()">Add Video</button></div>
  <div class="card pane hide" id="file"><label id="drop">Tap or drop a video file<input type="file" id="fV" accept="video/*"></label><p class="mu">Thumbnail (optional)</p><input type="file" id="fI" accept="image/*"><input id="fT" placeholder="Title (optional)"><select id="fR"><option>Auto</option><option>9:16</option><option>16:9</option></select><button class="btn pri full" onclick="upload()">Upload &amp; Add to Queue</button><p class="mu" style="margin-top:8px">⚠ Local preview only: blob URLs are not pushed to GitHub.</p></div>
 
- <div class="card" id="linksCard">
+ <div class="card" id="batchCard">
   <div class="row" style="justify-content:space-between;margin-bottom:6px">
-   <b>Generated Mini App Links (<span id="linkCount">0</span>)</b>
+   <b>Latest Added Batch (<span id="batchCount">0</span>)</b>
    <div class="row">
-    <button class="btn sm pri" type="button" onclick="copyAllLinks()">Copy All Links</button>
-    <button class="btn sm" type="button" onclick="copyLinksWithTitles()">Copy Titles + Links</button>
+    <button class="btn sm pri" type="button" onclick="copyBatchLinks()">Copy Batch Links</button>
+    <button class="btn sm" type="button" onclick="copyBatchWithTitles()">Copy Titles + Batch</button>
+    <button class="btn sm" type="button" onclick="clearBatch()">Clear</button>
    </div>
   </div>
-  <textarea id="allLinksBox" rows="4" readonly placeholder="Links will appear here after adding videos"></textarea>
-  <div id="linksList"></div>
+  <textarea id="batchLinksBox" rows="4" readonly placeholder="Sirf abhi add ki hui (jaise 10) videos ki links yahan aayengi"></textarea>
+  <div id="batchList"></div>
  </div>
 
  <h2>Manage Videos Queue (<span id="count">0</span>)</h2><div id="queue"></div>
@@ -74,7 +75,7 @@ select option{background:#12121b}
 <script>
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const K={videos:'vidoy_videos',vip:'vidoy_vip_users',reports:'vidoy_bug_reports',config:'vidoy_config'};
+const K={videos:'vidoy_videos',vip:'vidoy_vip_users',reports:'vidoy_bug_reports',config:'vidoy_config',batch:'vidoy_last_batch_ids'};
 const FILES={videos:'videos.json',vip:'vip_users.json',reports:'reports.json',config:'config.json'};
 const DEFAULT_BOT_LINK='https://t.me/VidoyPlayerBot/player';
 const mem={};
@@ -95,8 +96,31 @@ function appMenu(){modal(`<h2>VidoyPlayer apps</h2>${[['vidoyplayer.html','Playe
 function safeUrl(u){u=String(u||'').trim();return /^(https?:\/\/|blob:)/i.test(u)?u:''}
 async function copy(t,msg='Copied'){if(!t)return toast('Nothing to copy');try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){prompt('Copy this:',t)}}
 function startappLink(id){const raw=(cfg().botLink||DEFAULT_BOT_LINK).trim().replace(/\?.*$/,'').replace(/\/+$/,'');const base=/t\.me\//i.test(raw)?raw:DEFAULT_BOT_LINK;return `${base}?startapp=${encodeURIComponent(id)}`}
+
+function normUrl(u){
+  try{
+    const x=new URL(String(u||'').trim());
+    x.hash='';
+    return (x.origin+x.pathname).toLowerCase().replace(/\/+$/,'');
+  }catch(_){
+    return String(u||'').trim().toLowerCase().replace(/\/+$/,'');
+  }
+}
+function dedupeVideos(arr){
+  const seenUrl=new Set(), seenId=new Set(), out=[];
+  for(const v of (arr||[])){
+    const uKey=normUrl(v.url);
+    const idKey=String(v.id||v.startapp||'').trim();
+    if((uKey&&seenUrl.has(uKey))||(idKey&&seenId.has(idKey)))continue;
+    if(uKey)seenUrl.add(uKey);
+    if(idKey)seenId.add(idKey);
+    out.push(v);
+  }
+  return out;
+}
+
 const publicCfg=()=>{const c=Object.assign({},cfg());delete c.botToken;delete c.github;delete c.adminKey;return c};
-const cleanVideos=()=>list('videos').filter(v=>!String(v.url).startsWith('blob:'));
+const cleanVideos=()=>dedupeVideos(list('videos').filter(v=>!String(v.url).startsWith('blob:')));
 async function gh(path,opt={},accept='application/vnd.github+json'){const g=cfg().github;return fetch('https://api.github.com'+path,Object.assign({cache:'no-store'},opt,{headers:{Authorization:'Bearer '+g.pat,Accept:accept}}))}
 function target(n){const g=cfg().github;const repo=(n==='videos'||n==='config')&&g.publicRepo?g.publicRepo:g.repo;if(!g.user||!repo||!g.pat)throw Error('Set GitHub username, repo and PAT first');return{path:`/repos/${encodeURIComponent(g.user)}/${encodeURIComponent(repo)}`,branch:g.branch||'main'}}
 const b64=s=>{const b=new TextEncoder().encode(s);let o='';for(let i=0;i<b.length;i+=8192)o+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(o)};
@@ -107,8 +131,11 @@ async function ghPush(names){const done=[],skipped=[];for(const n of names){cons
  const r=await gh(url,{method:'PUT',body:JSON.stringify({message:'Update '+FILES[n],content:b64(JSON.stringify(data,null,2)),branch:t.branch,sha})});
  if(!r.ok)throw Error(FILES[n]+': GitHub '+r.status);done.push(FILES[n])}
  toast(`Pushed ${done.length} file(s)`+(skipped.length?`. Skipped ${skipped.join(', ')}: repo is PUBLIC`:''))}
-function applyData(n,d){if(n==='config'){if(!d||typeof d!=='object')return;const c=cfg();delete d.github;delete d.botToken;delete d.adminKey;saveCfg(Object.assign(c,d))}else if(Array.isArray(d))write(K[n],d)}
-async function ghPull(names){if(!confirm('Pull will replace data on this device with GitHub data. Continue?'))return false;let n_=0;for(const n of names){const t=target(n);const r=await gh(`${t.path}/contents/${FILES[n]}?ref=${encodeURIComponent(t.branch)}`,{},'application/vnd.github.raw+json');if(r.status===404)continue;if(!r.ok)throw Error('GitHub '+r.status);applyData(n,await r.json());n_++}toast(n_?`Restored ${n_} file(s)`:'No JSON files found');return true}
+function applyData(n,d){if(n==='config'){if(!d||typeof d!=='object')return;const c=cfg();delete d.github;delete d.botToken;delete d.adminKey;saveCfg(Object.assign(c,d))}else if(Array.isArray(d)){
+  if(n==='videos')write(K.videos,dedupeVideos([...list('videos'),...d]));
+  else write(K[n],d);
+}}
+async function ghPull(names){if(!confirm('Pull will merge GitHub data with this device (duplicates skipped). Continue?'))return false;let n_=0;for(const n of names){const t=target(n);const r=await gh(`${t.path}/contents/${FILES[n]}?ref=${encodeURIComponent(t.branch)}`,{},'application/vnd.github.raw+json');if(r.status===404)continue;if(!r.ok)throw Error('GitHub '+r.status);applyData(n,await r.json());n_++}toast(n_?`Restored ${n_} file(s)`:'No JSON files found');return true}
 const run=p=>Promise.resolve().then(p).catch(e=>toast(e.message||'Failed'));
 const daysLeft=()=>{const t=cfg().github.tokenSetAt;return t?Math.ceil((t+90*864e5-Date.now())/864e5):null};
 const patLabel=()=>{const d=daysLeft();return d===null?'No token saved':d>0?`PAT: ${d} days left of 90`:'PAT expired: regenerate'};
@@ -118,7 +145,51 @@ function ghForm(){const g=cfg().github,f=(k,p,t='text')=>`<input id="gh_${k}" ty
 function ghSave(reset){const c=cfg(),o=c.github.pat;['user','repo','publicRepo','branch','pat'].forEach(k=>c.github[k]=$('#gh_'+k).value.trim());if(reset||c.github.pat!==o)c.github.tokenSetAt=c.github.pat?Date.now():0;saveCfg(c);$('#patDays').textContent=patLabel()}
 const nextN=()=>list('videos').reduce((m,v)=>{const x=/^Video (\d+)$/.exec(v.title);return x?Math.max(m,+x[1]):m},0)+1;
 function maybeAutoPush(){if(cfg().autoPush&&cfg().github.pat)run(()=>ghPush(['videos']))}
-function add(items){const all=list('videos');let n=nextN();items.forEach(v=>{all.push(Object.assign({id:uid(),createdAt:Date.now()},v,{title:v.title||'Video '+n++}))});write(K.videos,all);queue();toast(`Added ${items.length} video(s)`);maybeAutoPush()}
+
+function getBatchIds(){const ids=read(K.batch,[]);return Array.isArray(ids)?ids:[]}
+function setBatchIds(ids){write(K.batch,ids)}
+function clearBatch(){setBatchIds([]);renderBatch()}
+function getBatchVideos(){
+  const ids=new Set(getBatchIds());
+  if(!ids.size)return [];
+  const map=new Map(list('videos').map(v=>[v.id,v]));
+  return [...ids].map(id=>map.get(id)).filter(Boolean);
+}
+function renderBatch(){
+  const batch=getBatchVideos();
+  $('#batchCount').textContent=batch.length;
+  $('#batchLinksBox').value=batch.map(v=>startappLink(v.id)).join('\n');
+  $('#batchList').innerHTML=batch.map((v,i)=>`<div class="line-item"><div class="line-txt"><div class="line-title">${i+1}. ${esc(v.title)}</div><div>${esc(startappLink(v.id))}</div></div><button class="btn sm" type="button" data-copy-batch="${esc(startappLink(v.id))}">Copy</button></div>`).join('');
+}
+$('#batchList').onclick=e=>{const u=e.target.dataset.copyBatch;if(u)copy(u,'Batch link copied')}
+function copyBatchLinks(){const b=getBatchVideos();copy(b.map(v=>startappLink(v.id)).join('\n'),`Copied ${b.length} batch link(s)`)}
+function copyBatchWithTitles(){const b=getBatchVideos();copy(b.map((v,i)=>`${v.title||`Video ${i+1}`}\n${startappLink(v.id)}`).join('\n\n'),`Copied ${b.length} item(s)`)}
+
+function add(items){
+  const all=list('videos');
+  const seen=new Set(all.map(v=>normUrl(v.url)).filter(Boolean));
+  let n=nextN();
+  const addedIds=[];
+  for(const v of items){
+    const uKey=normUrl(v.url);
+    if(uKey&&seen.has(uKey))continue;
+    const item=Object.assign({id:uid(),createdAt:Date.now()},v,{title:v.title||('Video '+n++)});
+    all.push(item);
+    if(uKey)seen.add(uKey);
+    addedIds.push(item.id);
+  }
+  const clean=dedupeVideos(all);
+  write(K.videos,clean);
+  if(addedIds.length){
+    setBatchIds(addedIds); // Sirf is naye batch ki IDs save hongi
+    toast(`Added ${addedIds.length} new video(s)`+(items.length-addedIds.length?`, ${items.length-addedIds.length} duplicate skipped`:''));
+    queue();
+    maybeAutoPush();
+  }else{
+    toast('Duplicate skipped (already in queue)');
+    queue();
+  }
+}
 const isWeb=u=>/^https?:\/\/\S+$/i.test(u);
 function bulk(){const lines=id=>$('#'+id).value.split(/\r?\n/).map(s=>s.trim());
  const links=lines('bL').filter(Boolean),imgs=lines('bI').filter(Boolean),titles=$('#bT').value.replace(/\s+$/,'').split(/\r?\n/).map(s=>s.trim());
@@ -138,22 +209,12 @@ function renderImageLines(){const imgs=getImageLines();$('#imgLines').innerHTML=
 $('#imgLines').onclick=e=>{const u=e.target.dataset.copyImg;if(u)copy(u,'Image link copied')}
 $('#bI').addEventListener('input',renderImageLines);
 
-function renderGeneratedLinks(videos){
- const rows=videos.map((v,i)=>({title:v.title||`Video ${i+1}`,link:startappLink(v.id)}));
- $('#linkCount').textContent=rows.length;
- $('#allLinksBox').value=rows.map(r=>r.link).join('\n');
- $('#linksList').innerHTML=rows.map((r,i)=>`<div class="line-item"><div class="line-txt"><div class="line-title">${i+1}. ${esc(r.title)}</div><div>${esc(r.link)}</div></div><button class="btn sm" type="button" data-copy-link="${esc(r.link)}">Copy</button></div>`).join('');
-}
-$('#linksList').onclick=e=>{const u=e.target.dataset.copyLink;if(u)copy(u,'Mini App link copied')}
-function copyAllLinks(){const v=list('videos');copy(v.map(x=>startappLink(x.id)).join('\n'),`Copied ${v.length} link(s)`)}
-function copyLinksWithTitles(){const v=list('videos');copy(v.map((x,i)=>`${x.title||`Video ${i+1}`}\n${startappLink(x.id)}`).join('\n\n'),`Copied ${v.length} item(s)`)}
-
-function queue(){const v=list('videos');$('#count').textContent=v.length;renderGeneratedLinks(v);$('#queue').innerHTML=v.map(x=>`<div class="card" data-id="${esc(x.id)}"><div class="row">${safeUrl(x.thumb)?`<img class="th" src="${esc(x.thumb)}" alt="">`:'<div class="th"></div>'}<div class="grow"><b>${esc(x.title)}</b><br><span class="pill">${esc(x.ratio)}</span>${String(x.url).startsWith('blob:')?' <span class="pill Pending">local only</span>':''}</div></div><div class="row" style="margin-top:8px"><button class="btn" data-a="copy">Copy startapp Link</button><button class="btn" data-a="edit">Edit</button><a class="btn ok" href="vidoyplayer.html?startapp=${encodeURIComponent(x.id)}">Play</a><button class="btn bad" data-a="del">Delete</button></div></div>`).join('')||'<p class="mu">No videos yet.</p>'}
+function queue(){const v=dedupeVideos(list('videos'));$('#count').textContent=v.length;renderBatch();$('#queue').innerHTML=v.map(x=>`<div class="card" data-id="${esc(x.id)}"><div class="row">${safeUrl(x.thumb)?`<img class="th" src="${esc(x.thumb)}" alt="">`:'<div class="th"></div>'}<div class="grow"><b>${esc(x.title)}</b><br><span class="pill">${esc(x.ratio)}</span>${String(x.url).startsWith('blob:')?' <span class="pill Pending">local only</span>':''}</div></div><div class="row" style="margin-top:8px"><button class="btn" data-a="copy">Copy startapp Link</button><button class="btn" data-a="edit">Edit</button><a class="btn ok" href="vidoyplayer.html?startapp=${encodeURIComponent(x.id)}">Play</a><button class="btn bad" data-a="del">Delete</button></div></div>`).join('')||'<p class="mu">No videos yet.</p>'}
 $('#queue').onclick=e=>{const a=e.target.dataset.a;if(!a)return;const all=list('videos'),x=all.find(v=>v.id===e.target.closest('[data-id]').dataset.id);
  if(a==='copy'){copy(startappLink(x.id),'Mini App link copied')}
- if(a==='del'&&confirm('Delete this video?')){write(K.videos,all.filter(v=>v!==x));queue();maybeAutoPush()}
+ if(a==='del'&&confirm('Delete this video?')){const next=all.filter(v=>v!==x);write(K.videos,next);setBatchIds(getBatchIds().filter(id=>id!==x.id));queue();maybeAutoPush()}
  if(a==='edit'){const m=modal(`<h2>Edit video</h2><input id="eT" value="${esc(x.title)}" placeholder="Title"><input id="eU" value="${esc(x.url)}" placeholder="Video URL"><input id="eI" value="${esc(x.thumb)}" placeholder="Thumbnail URL"><select id="eR">${['Auto','9:16','16:9'].map(r=>`<option ${r===x.ratio?'selected':''}>${r}</option>`).join('')}</select><button class="btn pri full" id="es">Save</button>`);
-  m.querySelector('#es').onclick=()=>{const u=$('#eU').value.trim();if(!safeUrl(u))return toast('Invalid URL');Object.assign(x,{title:$('#eT').value.trim()||x.title,url:u,thumb:safeUrl($('#eI').value),ratio:$('#eR').value});write(K.videos,all);m.remove();queue();maybeAutoPush()}}};
+  m.querySelector('#es').onclick=()=>{const u=$('#eU').value.trim();if(!safeUrl(u))return toast('Invalid URL');Object.assign(x,{title:$('#eT').value.trim()||x.title,url:u,thumb:safeUrl($('#eI').value),ratio:$('#eR').value});write(K.videos,dedupeVideos(all));m.remove();queue();maybeAutoPush()}}};
 $$('[data-t]').forEach(b=>b.onclick=()=>{$$('[data-t]').forEach(x=>x.classList.toggle('on',x===b));$$('.pane').forEach(p=>p.classList.toggle('hide',p.id!==b.dataset.t))});
 $$('[data-s]').forEach(b=>b.onclick=()=>{$$('[data-s]').forEach(x=>x.classList.toggle('on',x===b));$$('.sub').forEach(p=>p.classList.toggle('hide',p.dataset.id!==b.dataset.s&&!(p.id==='bIWrap'&&b.dataset.s==='bI')))});
 const BF=[['botToken','Bot Token (this device only)','password'],['channelId','Channel ID'],['webhookUrl','Webhook URL'],['botLink','Mini App link, e.g. https://t.me/VidoyPlayerBot/player'],['apiUrl','Worker / Server URL'],['upiId','UPI ID']];
