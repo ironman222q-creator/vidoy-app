@@ -10,15 +10,18 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{background:radial-gradient(600px 400px at 90% -5%,rgba(139,92,246,.22),transparent),radial-gradient(500px 400px at -10% 60%,rgba(16,185,129,.10),transparent),var(--bg);background-attachment:fixed;color:var(--tx);font:14px/1.45 system-ui,Roboto,sans-serif;min-height:100vh;overflow-x:hidden}
 .tg{position:sticky;top:0;z-index:20;height:56px;display:flex;align-items:center;gap:14px;padding:0 14px;background:#11111a;border-bottom:1px solid var(--line)}
-.tg b{flex:1;font-size:16px}.tg button{background:none;border:0;color:var(--tx);font-size:20px;min-width:28px}
+.tg b{flex:1;font-size:16px}.tg button{background:none;border:0;color:var(--tx);font-size:20px;min-width:28px;cursor:pointer}
 .wrap{max-width:520px;margin:auto;padding:14px 14px 80px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px;backdrop-filter:blur(14px)}
 h1{font-size:26px;letter-spacing:-.5px}h2{font-size:16px;margin-bottom:8px}.mu{color:var(--mu);font-size:12.5px}
-input{width:100%;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;padding:11px 12px;color:var(--tx);font:inherit;margin:5px 0;outline:0}
+input,select{width:100%;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;padding:11px 12px;color:var(--tx);font:inherit;margin:5px 0;outline:0}
+select option{background:#12121b}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:12px;padding:10px 14px;font:600 13px system-ui;cursor:pointer;text-decoration:none;transition:.2s}
+.btn.sm{padding:7px 10px;font-size:12px;border-radius:10px}
 .pri{background:linear-gradient(135deg,var(--vi),var(--in));border-color:transparent;box-shadow:0 8px 24px rgba(99,102,241,.3)}
 .ok{background:rgba(16,185,129,.18);border-color:rgba(16,185,129,.4)}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.grow{flex:1;min-width:0}.full{width:100%}
+.bad{background:rgba(244,63,94,.16);border-color:rgba(244,63,94,.42);color:#fecdd3}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.grow{flex:1;min-width:0}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.full{width:100%}
 .pill{display:inline-block;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--tx)}
 .pill.Active{color:#6ee7b7;border-color:#10b98166}.pill.Pending{color:#fcd34d;border-color:#f59e0b66}.pill.Revoked{color:#fda4af;border-color:#f43f5e66}
 .tabs{display:flex;gap:6px;margin-bottom:12px}.tabs .btn{flex:1;padding:9px 6px}.tabs .on{background:linear-gradient(135deg,var(--vi),var(--in))}
@@ -26,6 +29,7 @@ input{width:100%;background:rgba(0,0,0,.35);border:1px solid var(--line);border-
 .sheet{width:100%;max-width:520px;max-height:88vh;overflow:auto;background:#101019;border:1px solid var(--line);border-radius:24px 24px 0 0;padding:18px}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:99;background:#1c1c2a;border:1px solid var(--line);padding:10px 16px;border-radius:14px;font-size:13px;width:max-content;max-width:90vw;opacity:0;pointer-events:none;transition:.25s}
 #toast.show{opacity:1}
+summary{cursor:pointer}
 </style>
 </head>
 <body>
@@ -34,17 +38,31 @@ input{width:100%;background:rgba(0,0,0,.35);border:1px solid var(--line);border-
  <div id="plans"></div>
  <div class="tabs"><button class="btn on" id="tStars" onclick="method('stars')">⭐ Telegram Stars</button><button class="btn" id="tUpi" onclick="method('upi')">UPI QR</button></div>
  <div id="pane"></div>
+
+ <details class="card" id="adminBox">
+  <summary><b>⚙️ Plans, Payment &amp; GitHub Settings</b> <span class="pill" id="adminState">Locked</span></summary>
+  <div id="adminPanel" style="margin-top:10px"></div>
+ </details>
 </div>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const K={videos:'vidoy_videos',vip:'vidoy_vip_users',reports:'vidoy_bug_reports',config:'vidoy_config'};
-const FILES={videos:'videos.json',vip:'vip_users.json',reports:'reports.json',config:'config.json'};
+const K={videos:'vidoy_videos',vip:'vidoy_vip_users',reports:'vidoy_bug_reports',config:'vidoy_config',plans:'vidoy_plans'};
+const FILES={videos:'videos.json',vip:'vip_users.json',reports:'reports.json',config:'config.json',plans:'plans.json'};
+const DEFAULT_PLANS=[
+ {id:'h6',name:'6-Month All-Access',desc:'All 3 Bots · 180 Days',price:99,was:199,days:180,stars:75},
+ {id:'y1',name:'1-Year All-Access',desc:'All 3 Bots · 365 Days',price:175,was:349,days:365,stars:130},
+ {id:'m3',name:'All 3 Bots — Monthly',desc:'30 Days',price:39,was:57,days:30,stars:30},
+ {id:'m1',name:'Single Bot — Monthly',desc:'VidoyPlayer · 30 Days',price:32,days:30,stars:25}
+];
 const mem={};
+let adminUnlocked=false;
 function read(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):(k in mem?mem[k]:d)}catch(e){return k in mem?mem[k]:d}}
 function write(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('Storage full / blocked')}}
 const list=n=>{const v=read(K[n],[]);return Array.isArray(v)?v:[]};
-const cfg=()=>{const c=read(K.config,{})||{};c.github=Object.assign({user:'',repo:'',publicRepo:'',branch:'main',pat:'',tokenSetAt:0},c.github);return c};
+const getPlans=()=>{const p=read(K.plans,null);return Array.isArray(p)&&p.length?p:DEFAULT_PLANS.map(x=>Object.assign({},x))};
+const savePlans=p=>write(K.plans,p);
+const cfg=()=>{const c=read(K.config,{})||{};c.github=Object.assign({user:'',repo:'',publicRepo:'',branch:'main',pat:'',tokenSetAt:0},c.github);c.stars=Object.assign({},c.stars);return c};
 const saveCfg=c=>write(K.config,c);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function toast(m){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';document.body.append(t)}t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3200)}
@@ -56,13 +74,44 @@ const isActive=v=>v.status==='Active'&&(!v.expiresAt||v.expiresAt>Date.now());
 function closeApp(){if(inTG)TG.close();else if(history.length>1)history.back();else toast('Website mode: close the tab')}
 function topbar(title){document.body.insertAdjacentHTML('afterbegin',`<div class="tg"><button onclick="closeApp()" aria-label="Close">✕</button><b>${title}</b><button onclick="scrollTo({top:0,behavior:'smooth'})">⌄</button><button onclick="appMenu()">⋮</button></div>`)}
 function modal(html){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="sheet">${html}</div>`;m.onclick=e=>{if(e.target===m||e.target.dataset.close!==undefined)m.remove()};document.body.append(m);return m}
-function appMenu(){modal(`<h2>VidoyPlayer apps</h2>${[['vidoyplayer.html','Player'],['vidoy-paybot.html','VIP Checkout'],['vidoy-studio.html','Studio'],['vidoy-vip-console.html','VIP Console']].map(a=>`<a class="btn full" style="margin:4px 0" href="${a[0]}">${a[1]}</a>`).join('')}<button class="btn full" data-close>Close</button>`)}
+
+function appMenu(){
+ const items=[['vidoyplayer.html','Player'],['vidoy-paybot.html','VIP Checkout']];
+ if(adminUnlocked)items.push(['vidoy-studio.html','Studio'],['vidoy-vip-console.html','VIP Console']);
+ const lockBtn=adminUnlocked
+  ?`<button class="btn bad full" style="margin:6px 0" onclick="lockAdmin()">Lock Admin Menu</button>`
+  :`<button class="btn full" style="margin:6px 0" onclick="pinPad()">Unlock Studio / VIP Console</button>`;
+ modal(`<h2>VidoyPlayer apps</h2>${items.map(a=>`<a class="btn full" style="margin:4px 0" href="${a[0]}">${a[1]}</a>`).join('')}${lockBtn}<button class="btn full" data-close>Close</button>`);
+}
+function lockAdmin(){adminUnlocked=false;renderAdmin();toast('Admin menu locked')}
+function pinPad(){let p='';const m=modal(`<h2 style="text-align:center">Admin PIN</h2><p id="dots" style="text-align:center;font-size:30px;letter-spacing:12px">○○○○</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${[1,2,3,4,5,6,7,8,9,'⌫',0,'✕'].map(k=>`<button class="btn" data-k="${k}">${k}</button>`).join('')}</div>`);
+ m.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(k==='✕')return m.remove();p=k==='⌫'?p.slice(0,-1):p+k;m.querySelector('#dots').textContent='●'.repeat(p.length)+'○'.repeat(4-p.length);if(p.length===4){if(p==='4861'){adminUnlocked=true;m.remove();renderAdmin();$('#adminBox').open=true;toast('Admin unlocked')}else{p='';m.querySelector('#dots').textContent='○○○○';toast('Wrong PIN')}}})}
+
 async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copied')}catch(e){prompt('Copy this:',t)}}
-async function hydrate(){for(const n of['videos','config']){try{const r=await fetch(FILES[n]+'?t='+Date.now());if(!r.ok)continue;const d=await r.json();
+async function hydrate(){for(const n of['videos','config','plans']){try{const r=await fetch(FILES[n]+'?t='+Date.now());if(!r.ok)continue;const d=await r.json();
  if(n==='videos'&&Array.isArray(d)&&!list('videos').length)write(K.videos,d);
+ if(n==='plans'&&Array.isArray(d)&&d.length&&!read(K.plans,null))write(K.plans,d);
  if(n==='config'){const c=cfg();if(!c.github.pat)saveCfg(Object.assign(c,d,{github:c.github}))}}catch(e){}}}
 async function api(path,body){const c=cfg();if(!c.apiUrl)return null;const r=await fetch(c.apiUrl.replace(/\/$/,'')+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({initData:TG&&TG.initData||'',user:me()},body))});if(!r.ok)throw Error('Server '+r.status);return r.json()}
 const run=p=>Promise.resolve().then(p).catch(e=>toast(e.message||'Failed'));
+
+const publicCfg=()=>{const c=Object.assign({},cfg());delete c.botToken;delete c.github;delete c.adminKey;return c};
+async function gh(path,opt={},accept='application/vnd.github+json'){const g=cfg().github;return fetch('https://api.github.com'+path,Object.assign({cache:'no-store'},opt,{headers:{Authorization:'Bearer '+g.pat,Accept:accept}}))}
+function target(n){const g=cfg().github;const repo=(n==='config'||n==='plans')&&g.publicRepo?g.publicRepo:g.repo;if(!g.user||!repo||!g.pat)throw Error('Set GitHub username, repo and PAT first');return{path:`/repos/${encodeURIComponent(g.user)}/${encodeURIComponent(repo)}`,branch:g.branch||'main'}}
+const b64=s=>{const b=new TextEncoder().encode(s);let o='';for(let i=0;i<b.length;i+=8192)o+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(o)};
+async function ghPush(names){const done=[],skipped=[];for(const n of names){const t=target(n);
+ if(n==='vip'){const r=await gh(t.path);if(!r.ok)throw Error('GitHub '+r.status);if(!(await r.json()).private){skipped.push(FILES[n]);continue}}
+ const url=`${t.path}/contents/${FILES[n]}`;const cur=await gh(url+'?ref='+encodeURIComponent(t.branch));if(!cur.ok&&cur.status!==404)throw Error('GitHub '+cur.status);
+ const sha=cur.ok?(await cur.json()).sha:undefined;const data=n==='config'?publicCfg():n==='plans'?getPlans():list(n);
+ const r=await gh(url,{method:'PUT',body:JSON.stringify({message:'Update '+FILES[n],content:b64(JSON.stringify(data,null,2)),branch:t.branch,sha})});
+ if(!r.ok)throw Error(FILES[n]+': GitHub '+r.status);done.push(FILES[n])}
+ toast(`Pushed ${done.length} file(s)`+(skipped.length?`. Skipped ${skipped.join(', ')}: repo is PUBLIC`:''))}
+async function ghPull(names){if(!confirm('Pull from GitHub will update local config/plans. Continue?'))return;let n_=0;for(const n of names){const t=target(n);const r=await gh(`${t.path}/contents/${FILES[n]}?ref=${encodeURIComponent(t.branch)}`,{},'application/vnd.github.raw+json');if(r.status===404)continue;if(!r.ok)throw Error('GitHub '+r.status);const d=await r.json();
+ if(n==='config'){const c=cfg();delete d.github;delete d.botToken;saveCfg(Object.assign(c,d))}
+ else if(n==='plans'&&Array.isArray(d))savePlans(d);
+ else if(n==='vip'&&Array.isArray(d))write(K.vip,d);n_++}
+ plans();pane();status();renderAdmin();toast(`Pulled ${n_} file(s)`)}
+
 function qrSVG(text){
  const T=[[10,1,16],[16,1,28],[26,1,44],[18,2,32],[24,2,43],[16,4,27],[18,4,31],[22,2,38,2,39],[22,3,36,2,37],[26,4,43,1,44]];
  const A=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]];
@@ -90,30 +139,91 @@ function qrSVG(text){
  let k=0;for(let right=N-1;right>=1;right-=2){if(right===6)right=5;for(let i=0;i<N;i++)for(let j=0;j<2;j++){const x=right-j,y=((right+1)&2)===0?N-1-i:i;if(M[y][x]!==null)continue;let c=k<out.length*8?out[k>>3]>>(7-(k&7))&1:0;k++;M[y][x]=c^((x+y)%2===0?1:0)}}
  let path='';M.forEach((r,y)=>r.forEach((c,x)=>{if(c)path+=`M${x+4} ${y+4}h1v1h-1z`}));
  return `<svg viewBox="0 0 ${N+8} ${N+8}" shape-rendering="crispEdges" style="width:100%;max-width:230px;border-radius:14px" role="img" aria-label="UPI QR code"><rect width="100%" height="100%" fill="#fff"/><path d="${path}" fill="#000"/></svg>`}
-const PLANS=[{id:'h6',name:'6-Month All-Access',desc:'All 3 Bots · 180 Days',price:99,was:199,days:180,stars:75},
-{id:'y1',name:'1-Year All-Access',desc:'All 3 Bots · 365 Days',price:175,was:349,days:365,stars:130},
-{id:'m3',name:'All 3 Bots — Monthly',desc:'30 Days',price:39,was:57,days:30,stars:30},
-{id:'m1',name:'Single Bot — Monthly',desc:'VidoyPlayer · 30 Days',price:32,days:30,stars:25}];
-let sel=PLANS.find(p=>p.id===new URLSearchParams(location.search).get('plan'))||PLANS[2],how='stars';
-const stars=p=>Number((cfg().stars||{})[p.id]||p.stars);
+
+let PLANS=getPlans();
+let sel=PLANS.find(p=>p.id===new URLSearchParams(location.search).get('plan'))||PLANS[2]||PLANS[0],how='stars';
+const stars=p=>Number((cfg().stars||{})[p.id]??p.stars??0);
 function status(){const m=me(),r=list('vip').filter(v=>v.userId===m.id),a=r.find(isActive);$('#status').innerHTML=a?`<span class="pill Active">✓ Ad-Free Active till ${new Date(a.expiresAt).toLocaleDateString('en-IN')}</span>`:r[0]?`<span class="pill ${esc(r[0].status)}">Last request: ${esc(r[0].status)}</span>`:''}
-function plans(){$('#plans').innerHTML=PLANS.map(p=>`<div class="card row" data-p="${p.id}" style="cursor:pointer;${p===sel?'border-color:var(--vi);box-shadow:0 0 22px rgba(139,92,246,.35)':''}"><div class="grow"><b>${p.name}</b><p class="mu">${p.desc} · ⭐ ${stars(p)}</p></div><div style="text-align:right">${p.was?`<s class="mu">₹${p.was}</s> `:''}<b style="font-size:18px">₹${p.price}</b></div></div>`).join('')}
+function plans(){PLANS=getPlans();if(!PLANS.some(p=>p.id===sel.id))sel=PLANS[0];$('#plans').innerHTML=PLANS.map(p=>`<div class="card row" data-p="${esc(p.id)}" style="cursor:pointer;${p.id===sel.id?'border-color:var(--vi);box-shadow:0 0 22px rgba(139,92,246,.35)':''}"><div class="grow"><b>${esc(p.name)}</b><p class="mu">${esc(p.desc)} · ⭐ ${stars(p)}</p></div><div style="text-align:right">${p.was?`<s class="mu">₹${esc(p.was)}</s> `:''}<b style="font-size:18px">₹${esc(p.price)}</b></div></div>`).join('')}
 $('#plans').onclick=e=>{const c=e.target.closest('[data-p]');if(c){sel=PLANS.find(p=>p.id===c.dataset.p);plans();pane()}};
 function method(m){how=m;$('#tStars').classList.toggle('on',m==='stars');$('#tUpi').classList.toggle('on',m==='upi');pane()}
 function record(method_,status_,ref,amount){const m=me();const r={id:uid(),userId:m.id,name:m.name,username:($('#uname')&&$('#uname').value.trim().replace(/^@/,''))||m.username,plan:sel.name,planId:sel.id,days:sel.days,amount,method:method_,ref,status:status_,createdAt:Date.now(),expiresAt:status_==='Active'?Date.now()+sel.days*864e5:0};write(K.vip,[r,...list('vip')]);status();return r}
 function upiLink(){const c=cfg();return `upi://pay?pa=${encodeURIComponent(c.upiId||'yourname@upi').replace('%40','@')}&pn=VidoyPlayer&am=${sel.price}&cu=INR&tn=${encodeURIComponent('VIP '+sel.id)}`}
 function pane(){const c=cfg(),ok=!!c.upiId;
- if(how==='stars')$('#pane').innerHTML=`<div class="card" style="text-align:center"><h1>⭐ ${stars(sel)}</h1><p class="mu">${sel.name} (XTR)</p><button class="btn pri full" style="margin-top:10px" onclick="run(payStars)">Pay with Telegram Stars</button><p class="mu" style="margin-top:8px">VIP activates after Telegram confirms payment.</p></div>`;
+ if(how==='stars')$('#pane').innerHTML=`<div class="card" style="text-align:center"><h1>⭐ ${stars(sel)}</h1><p class="mu">${esc(sel.name)} (XTR)</p><button class="btn pri full" style="margin-top:10px" onclick="run(payStars)">Pay with Telegram Stars</button><p class="mu" style="margin-top:8px">VIP activates after Telegram confirms payment.</p></div>`;
  else if(inTG)$('#pane').innerHTML='<div class="card"><h2>Use Stars here</h2><p class="mu">Inside Telegram, digital plans can only be bought with Telegram Stars.</p></div>';
- else $('#pane').innerHTML=`<div class="card" style="text-align:center">${ok?qrSVG(upiLink()):'<p class="pill Pending">UPI is not set up yet</p>'}<h2 style="margin-top:8px">₹${sel.price}</h2>${ok?`<div class="row" style="justify-content:center"><b>${esc(c.upiId)}</b><button class="btn" id="cp">Copy</button></div><a class="btn pri full" style="margin-top:10px" href="${esc(upiLink())}">Open UPI app</a><ol class="mu" style="text-align:left;margin:12px 0 0 18px"><li>Scan the QR or open your UPI app</li><li>Pay exactly ₹${sel.price}</li><li>Copy the 12-digit UTR and submit it below</li></ol><input id="uname" placeholder="Telegram @username"><input id="utr" inputmode="numeric" placeholder="UTR / Transaction ID"><button class="btn ok full" onclick="submitUTR()">Submit for approval</button>`:''}</div>`;
+ else $('#pane').innerHTML=`<div class="card" style="text-align:center">${ok?qrSVG(upiLink()):'<p class="pill Pending">UPI is not set up yet</p>'}<h2 style="margin-top:8px">₹${esc(sel.price)}</h2>${ok?`<div class="row" style="justify-content:center"><b>${esc(c.upiId)}</b><button class="btn" id="cp">Copy</button></div><a class="btn pri full" style="margin-top:10px" href="${esc(upiLink())}">Open UPI app</a><ol class="mu" style="text-align:left;margin:12px 0 0 18px"><li>Scan the QR or open your UPI app</li><li>Pay exactly ₹${esc(sel.price)}</li><li>Copy the 12-digit UTR and submit it below</li></ol><input id="uname" placeholder="Telegram @username"><input id="utr" inputmode="numeric" placeholder="UTR / Transaction ID"><button class="btn ok full" onclick="submitUTR()">Submit for approval</button>`:''}</div>`;
  const b=$('#cp');if(b)b.onclick=()=>copy(c.upiId)}
 async function payStars(){if(!inTG)return toast('Open this page inside Telegram to pay with Stars');if(!cfg().apiUrl)return toast('Stars checkout is not set up yet');
  const r=await api('/invoice',{plan:sel.id,stars:stars(sel)});if(!r||!r.invoiceUrl)throw Error('No invoice from server');const p=sel,n=stars(sel);
  TG.openInvoice(r.invoiceUrl,s=>{if(s==='paid'){sel=p;record('Stars','Active',r.payload||'',p.price);toast(`Paid ${n} Stars. Ad-Free active`)}else toast('Payment '+s)})}
 function submitUTR(){const u=$('#utr').value.trim();if(!/^\d{12}$/.test(u))return toast('Enter the 12-digit UTR');if(list('vip').some(v=>v.ref===u))return toast('This UTR was already submitted');if(!$('#uname').value.trim())return toast('Enter your @username');
  const r=record('UPI','Pending',u,sel.price);$('#utr').value='';api('/vip-request',{record:r}).then(x=>toast(x?'Request sent for approval':'Saved on this device only'),()=>toast('Server unreachable. Send UTR to support'))}
-topbar('@VidoyPayBot');plans();method('stars');status();
-Promise.all([tgReady,hydrate()]).then(()=>{plans();pane();status()});
+
+function renderAdmin(){
+ $('#adminState').textContent=adminUnlocked?'Unlocked':'Locked';
+ if(!adminUnlocked){
+  $('#adminPanel').innerHTML=`<p class="mu">Admin tools (Plans Editor, Payment/Stars, GitHub Sync) are hidden from buyers.</p><button class="btn pri full" style="margin-top:8px" onclick="pinPad()">Unlock with PIN (4861)</button>`;
+  return;
+ }
+ const c=cfg(),g=c.github;
+ $('#adminPanel').innerHTML=`
+  <h2>Payment &amp; Stars Config</h2>
+  <input id="cfg_upi" placeholder="UPI ID (e.g. name@upi)" value="${esc(c.upiId||'')}">
+  <input id="cfg_api" placeholder="Worker / API URL (for Stars invoices)" value="${esc(c.apiUrl||'')}">
+  <h2>Edit Plans</h2>
+  <div id="planEditors">${PLANS.map((p,i)=>`<div class="card" style="padding:10px;margin-bottom:8px" data-idx="${i}">
+   <div class="grid2"><input class="p_name" placeholder="Name" value="${esc(p.name)}"><input class="p_desc" placeholder="Subtitle" value="${esc(p.desc)}"></div>
+   <div class="grid2"><input class="p_price" type="number" placeholder="Price ₹" value="${esc(p.price)}"><input class="p_was" type="number" placeholder="Cut Price ₹" value="${esc(p.was||'')}"></div>
+   <div class="grid2"><input class="p_days" type="number" placeholder="Days" value="${esc(p.days)}"><input class="p_stars" type="number" placeholder="⭐ Stars" value="${esc(stars(p))}"></div>
+   <button class="btn sm bad" style="margin-top:6px" onclick="delPlan(${i})">Remove Plan</button>
+  </div>`).join('')}</div>
+  <div class="grid2"><button class="btn" onclick="addPlan()">+ Add Plan</button><button class="btn" onclick="resetPlans()">Reset Default</button></div>
+  <button class="btn pri full" style="margin-top:8px" onclick="savePlansAndCfg()">Save Plans &amp; Payment</button>
+  <h2 style="margin-top:14px">GitHub Sync</h2>
+  <input id="gh_u" placeholder="GitHub username" value="${esc(g.user)}">
+  <input id="gh_r" placeholder="Private data repo (vidoy-data)" value="${esc(g.repo)}">
+  <input id="gh_pr" placeholder="Public site repo (vidoy-app)" value="${esc(g.publicRepo)}">
+  <input id="gh_b" placeholder="Branch (main)" value="${esc(g.branch||'main')}">
+  <input id="gh_p" type="password" placeholder="Fine-grained PAT" value="${esc(g.pat)}">
+  <div class="grid2" style="margin-top:8px"><button class="btn" onclick="run(()=>ghPull(['config','plans','vip']))">Pull</button><button class="btn ok" onclick="run(()=>ghPush(['config','plans','vip']))">Push to GitHub</button></div>`;
+}
+function addPlan(){PLANS.push({id:'p_'+uid().slice(-4),name:'New VIP Plan',desc:'30 Days',price:49,was:99,days:30,stars:35});savePlans(PLANS);renderAdmin()}
+function delPlan(i){if(PLANS.length<=1)return toast('At least one plan required');PLANS.splice(i,1);savePlans(PLANS);plans();renderAdmin()}
+function resetPlans(){PLANS=DEFAULT_PLANS.map(x=>Object.assign({},x));savePlans(PLANS);plans();pane();renderAdmin();toast('Defaults restored')}
+function savePlansAndCfg(){
+ const c=cfg();
+ c.upiId=$('#cfg_upi').value.trim();
+ c.apiUrl=$('#cfg_api').value.trim();
+ const next=[];
+ [...$('#planEditors').children].forEach((el,i)=>{
+  const orig=PLANS[i]||{id:'p_'+uid().slice(-4)};
+  const st=Number(el.querySelector('.p_stars').value||0);
+  c.stars[orig.id]=st;
+  next.push({
+   id:orig.id,
+   name:el.querySelector('.p_name').value.trim()||'Plan',
+   desc:el.querySelector('.p_desc').value.trim()||'',
+   price:Number(el.querySelector('.p_price').value||0),
+   was:Number(el.querySelector('.p_was').value||0),
+   days:Number(el.querySelector('.p_days').value||30),
+   stars:st
+  });
+ });
+ c.github.user=$('#gh_u').value.trim();
+ c.github.repo=$('#gh_r').value.trim();
+ c.github.publicRepo=$('#gh_pr').value.trim();
+ c.github.branch=$('#gh_b').value.trim()||'main';
+ c.github.pat=$('#gh_p').value.trim();
+ if(c.github.pat&&!c.github.tokenSetAt)c.github.tokenSetAt=Date.now();
+ saveCfg(c);
+ savePlans(next);
+ plans();pane();renderAdmin();
+ toast('Saved plans & settings');
+}
+
+topbar('@VidoyPayBot');plans();method('stars');status();renderAdmin();
+Promise.all([tgReady,hydrate()]).then(()=>{plans();pane();status();renderAdmin()});
 </script>
 </body>
 </html>
