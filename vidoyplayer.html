@@ -35,18 +35,15 @@ select option{background:#12121b}
 .spin{width:30px;height:30px;margin:0 auto 8px;border:3px solid var(--line);border-top-color:var(--vi);border-radius:50%;animation:s .7s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
 #logo{display:inline-block;filter:drop-shadow(0 0 28px rgba(139,92,246,.7));cursor:pointer;user-select:none}
 
-/* VIP Top Bar */
 .vip-top-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:linear-gradient(135deg,rgba(139,92,246,.32),rgba(245,158,11,.22));border-bottom:1px solid rgba(255,255,255,.12);cursor:pointer}
 .vip-top-bar:active{opacity:.85}
 .vip-top-txt{font-size:12.5px;font-weight:700;color:#fff;display:flex;align-items:center;gap:6px}
 .vip-top-btn{padding:6px 12px;border-radius:99px;background:linear-gradient(135deg,#f59e0b,#f97316);color:#111;font-size:11.5px;font-weight:800;white-space:nowrap;border:0;cursor:pointer}
 
-/* Home & Cover Bar */
 .nav-strip{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;background:#0d0d16;border-bottom:1px solid var(--line)}
 .glass-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:99px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;font:600 12.5px system-ui;cursor:pointer}
 .glass-pill:active{transform:scale(.94);background:rgba(139,92,246,.55)}
 
-/* Video Stage */
 #stage{position:relative;background:#07070c;width:100%;overflow:hidden}
 #stage.v{height:calc(100dvh - 180px);min-height:420px;max-height:80dvh}
 #stage.h{width:100%;height:auto;aspect-ratio:16/9;max-height:70dvh}
@@ -64,7 +61,6 @@ select option{background:#12121b}
 .h #cue,#stage.rot #cue{display:none}
 #stage.bar-hidden #cue{opacity:0}
 
-/* Transparent Controls Overlay (2s Auto-Hide) */
 #bar{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:24px 12px 12px;background:linear-gradient(180deg,transparent 0%,rgba(0,0,0,.38) 45%,rgba(0,0,0,.72) 100%);transition:opacity .22s ease,transform .22s ease}
 #stage.bar-hidden #bar{opacity:0;transform:translateY(10px);pointer-events:none}
 #seek{width:100%;height:5px;margin:0 0 10px;padding:0;border:0;background:rgba(255,255,255,.28);border-radius:99px;accent-color:var(--vi);cursor:pointer;display:block}
@@ -83,12 +79,10 @@ select option{background:#12121b}
 
 #speeds{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.14);justify-content:center}
 
-/* Simple vs Advance */
 #player.simple .adv,#player.simple #speeds,#player.simple #upnext,#player.simple #upnextTitle{display:none!important}
 #player.advance .mode-badge{color:#6ee7b7;border-color:#10b98166}
 #player.simple .mode-badge{color:#fcd34d;border-color:#f59e0b66}
 
-/* Rotate Parity */
 #stage.rot #bar{padding:24px 16px 14px}
 #stage.rot .ctrl-btn{height:40px;min-width:42px}
 #stage.rot .ctrl-btn.icon-only{width:42px}
@@ -159,13 +153,6 @@ select option{background:#12121b}
    </div>
    <button class="btn bad full" style="margin-top:10px" onclick="report()">⚑ Report Issue</button>
   </div>
-  <div class="card row" id="taskAdCard" style="justify-content:space-between">
-   <div class="grow">
-    <b>Sponsored Task</b>
-    <p class="mu">Complete a quick task to support VidoyPlayer</p>
-   </div>
-   <button class="btn pri" type="button" onclick="openTaskAd()">Open</button>
-  </div>
   <h2 id="upnextTitle" style="margin-top:16px">Up Next</h2>
   <div id="upnext"></div>
  </div>
@@ -216,7 +203,7 @@ const IC={
 function syncMuteIcon(){$('#muteIc').innerHTML=muted?IC.mute:IC.vol}
 
 const DEMOS=[{id:'demo916',title:'Neon Rain (Demo 9:16)',url:'',thumb:'',ratio:'9:16'},{id:'demo169',title:'Aurora Drive (Demo 16:9)',url:'',thumb:'',ratio:'16:9'}];
-const vd=$('#vd'),cv=$('#cv'),ctx=cv.getContext('2d'),stage=$('#stage'),player=$('#player');
+const vd=$('#vd'),cv=$('#cv'),ctx=cv.getContext('2d'),stage=$('#stage'),player=$('#player'),home=$('#home');
 let cur=null,fake=false,F={t:0,d:30,paused:true,rate:1},muted=false,last=0,mode=read('vidoy_mode','simple'),lastIc='';
 let barTimer=null,midShown=false,adBusy=false,adLast=0;
 const all=()=>{const v=list('videos');return v.concat(DEMOS.filter(d=>!v.some(x=>x.id===d.id)))};
@@ -235,39 +222,33 @@ async function showAd(reason='general',force=false){
  if(!force&&Date.now()-adLast<cd)return;
  adBusy=true;adLast=Date.now();
  const limit=p=>Promise.race([p,new Promise((_,n)=>setTimeout(n,8000))]);
- const blocks=[c.adsgramBlockId||'67957',c.adsgramFallbackId||'Int-67958'].filter(Boolean);
+ const blocks=[c.adsgramBlockId||'67957',c.adsgramFallbackId||'Int-67958',c.adsgramTaskId||'task-67959'].filter(Boolean);
  try{
   for(const id of blocks){
    try{if(!window.Adsgram)await limit(loadScript('https://sad.adsgram.ai/js/sad.min.js'));
-    await Adsgram.init({blockId:String(id)}).show();return}catch(e){}
+    const ctrl=Adsgram.init({blockId:String(id)});
+    if(typeof ctrl.show==='function'){await ctrl.show();return}}catch(e){}
   }
   if(/^\d+$/.test(c.monetagZoneId||'')){
    try{const fn='show_'+c.monetagZoneId;if(!window[fn])await limit(loadScript('https://libtl.com/sdk.js',{'data-zone':c.monetagZoneId,'data-sdk':fn}));await window[fn]()}catch(e){}
   }
  }finally{adBusy=false}
 }
-async function openTaskAd(){
- const c=cfg(),taskId=c.adsgramTaskId||'task-67959';
- try{if(!window.Adsgram)await loadScript('https://sad.adsgram.ai/js/sad.min.js');
-  const ctrl=Adsgram.init({blockId:String(taskId)});
-  if(typeof ctrl.show==='function')await ctrl.show();
-  else toast('Task unit ready: '+taskId);
- }catch(e){toast('Task ad unavailable right now')}
-}
 
-/* Touch gate for any action outside #stage & #bar inside #player */
 let gateBypass=false;
-player.addEventListener('click',async e=>{
- if(gateBypass||player.classList.contains('hide'))return;
- if(e.target.closest('#stage')||e.target.closest('#taskAdCard'))return;
- const target=e.target.closest('button,a,[onclick],[data-ad-gate]');
+async function gateTap(e,container,skipFn){
+ if(gateBypass||container.classList.contains('hide'))return;
+ if(skipFn&&skipFn(e))return;
+ const target=e.target.closest('button,a,[onclick],[data-ad-gate],.card');
  if(!target)return;
  e.preventDefault();e.stopPropagation();
  await showAd('tap',false);
  gateBypass=true;
  try{if(target.tagName==='A'&&target.href)location.href=target.href;else target.click()}
  finally{setTimeout(()=>{gateBypass=false},120)}
-},true);
+}
+home.addEventListener('click',e=>gateTap(e,home,ev=>!!(ev.target.closest('#logo')||ev.target.closest('#foot'))),true);
+player.addEventListener('click',e=>gateTap(e,player,ev=>!!ev.target.closest('#stage')),true);
 
 function renderVIP(){const a=isCurrentUserAdFree();$('#promo').innerHTML=a?'<span class="pill Active">✓ Ad-Free Active</span>':'<b class="grow">PRE-NEW YEAR SALE! 50% OFF VIP</b><button class="btn pri" onclick="goVIP()">Get VIP →</button>';$('#adfree').classList.toggle('hide',a);if($('#vipTop'))$('#vipTop').classList.toggle('hide',a)}
 function goVIP(plan='m3'){location.href='vidoy-paybot.html?plan='+plan}
@@ -279,7 +260,7 @@ function parse(s){s=String(s||'').trim();if(!s)return null;
  return{id:clean,altId:clean.split('_').pop()}}
 function lookup(s){const p=parse(s);if(!p)return toast('Paste a link or code first');const v=p.video||all().find(x=>String(x.id)===p.id||String(x.startapp||'')===p.id||(p.altId&&String(x.id)===p.altId));if(!v)return toast('Video not found; playing demo preview');open_(v)}
 function open_(v){if(typeof v==='string')v=all().find(x=>x.id===v);if(!v)return toast('Video not found');$('#fetching').classList.remove('hide');$('#fetching').scrollIntoView({block:'center'});setTimeout(()=>show(v),600)}
-function show(v){unrotate();clearBarTimer();showBar();midShown=false;cur=v;$('#fetching').classList.add('hide');$('#home').classList.add('hide');player.classList.remove('hide');document.body.classList.add('in-player');renderVIP();
+function show(v){unrotate();clearBarTimer();showBar();midShown=false;cur=v;$('#fetching').classList.add('hide');home.classList.add('hide');player.classList.remove('hide');document.body.classList.add('in-player');renderVIP();
  $('#vtitle').textContent=v.title;setRatio(v.ratio==='16:9'?'h':'v');F={t:0,d:30,paused:true,rate:1};vd.pause();
  const url=safeUrl(v.url||v.src||v.stream);fake=!url;vd.classList.toggle('hide',fake);cv.classList.toggle('hide',!fake);
  if(url){vd.src=url;vd.muted=muted;vd.poster=safeUrl(v.thumb)}else vd.removeAttribute('src');
@@ -300,7 +281,7 @@ function onStageTap(){
 }
 vd.onclick=cv.onclick=()=>onStageTap();
 
-function goHome(){unrotate();clearBarTimer();showBar();vd.pause();F.paused=true;cur=null;player.classList.add('hide');document.body.classList.remove('in-player');$('#home').classList.remove('hide');renderVIP()}
+function goHome(){unrotate();clearBarTimer();showBar();vd.pause();F.paused=true;cur=null;player.classList.add('hide');document.body.classList.remove('in-player');home.classList.remove('hide');renderVIP()}
 async function toggle(){
  if(fake){
   if(F.paused){await showAd('start',false);F.paused=false;showBar();armBarTimer(2000)}
