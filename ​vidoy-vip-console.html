@@ -38,12 +38,45 @@ select option{background:#12121b}
   <button class="btn" data-t="vault">Vault <span class="pill" id="bG">–</span></button>
   <button class="btn" data-t="cfg">Config</button>
  </div>
- <div class="pane" id="vip"><details class="card"><summary><b>+ Manual Grant</b></summary><input id="gN" placeholder="User name"><input id="gU" placeholder="@username"><input id="gID" placeholder="Telegram numeric ID"><select id="gP"><option value="30|39">All 3 Bots — Monthly</option><option value="30|32">Single Bot — Monthly</option><option value="180|99">6-Month All-Access</option><option value="365|175">1-Year All-Access</option></select><select id="gM"><option>UPI</option><option>Stars</option></select><input id="gR" placeholder="UTR / Ref"><button class="btn pri full" onclick="grant()">Grant VIP</button></details><div id="vips"></div></div>
+ <div class="pane" id="vip">
+  <details class="card">
+   <summary><b>+ Manual Grant</b></summary>
+   <input id="gN" placeholder="User name">
+   <input id="gU" placeholder="@username">
+   <input id="gID" placeholder="Telegram numeric ID">
+   <select id="gP">
+    <option value="30|39">All 3 Bots — Monthly</option>
+    <option value="30|32">Single Bot — Monthly</option>
+    <option value="180|99">6-Month All-Access</option>
+    <option value="365|175">1-Year All-Access</option>
+   </select>
+   <select id="gM"><option>UPI</option><option>Stars</option></select>
+   <input id="gR" placeholder="UTR / Ref">
+   <button class="btn pri full" onclick="grant()">Grant VIP</button>
+  </details>
+  <div id="vips"></div>
+ </div>
  <div class="pane hide" id="bugs"></div>
- <div class="pane hide" id="vault"><div class="card"><h2>GitHub Token</h2><div id="ghf"></div><button class="btn pri full" style="margin-top:8px" onclick="ghSave(true);render();toast('Token updated, 90-day countdown restarted')">Update Token</button></div>
-  <div class="card"><h2>Backup</h2><div class="grid2"><button class="btn" onclick="pull()">Pull / Fetch All JSON</button><button class="btn" onclick="run(()=>{ghSave();return ghPush(Object.keys(FILES))})">Push / Backup All JSON</button><button class="btn ok" onclick="backup()">Download .json Backup</button><label class="btn">Restore .json<input type="file" id="rs" accept=".json" class="hide"></label></div><p class="mu" style="margin-top:8px">Bot Token, Admin Key and PAT are never pushed. VIP and report files go only to a private repo.</p></div></div>
+ <div class="pane hide" id="vault">
+  <div class="card">
+   <h2>GitHub Token</h2>
+   <div id="ghf"></div>
+   <button class="btn pri full" style="margin-top:8px" onclick="ghSave(true);render();toast('Token updated, 90-day countdown restarted')">Update Token</button>
+  </div>
+  <div class="card">
+   <h2>Backup</h2>
+   <div class="grid2">
+    <button class="btn" onclick="pull()">Pull / Fetch All JSON</button>
+    <button class="btn" onclick="run(()=>{ghSave();return ghPush(Object.keys(FILES))})">Push / Backup All JSON</button>
+    <button class="btn ok" onclick="backup()">Download .json Backup</button>
+    <label class="btn">Restore .json<input type="file" id="rs" accept=".json" class="hide"></label>
+   </div>
+   <p class="mu" style="margin-top:8px">Bot Token, Admin Key and PAT are never pushed. VIP and report files go only to a private repo.</p>
+  </div>
+ </div>
  <div class="pane hide" id="cfg">
-  <div class="card"><h2>Server &amp; Telegram Bot</h2>
+  <div class="card">
+   <h2>Server &amp; Telegram Bot</h2>
    <input id="c_apiUrl" placeholder="Cloudflare Worker URL">
    <input id="c_adminKey" type="password" placeholder="Admin Secret Key">
    <input id="c_upiId" placeholder="UPI ID (yourname@upi)">
@@ -51,7 +84,8 @@ select option{background:#12121b}
    <input id="c_monetagZoneId" placeholder="Monetag Zone ID">
    <input id="c_adCooldown" type="number" placeholder="Ad cooldown (seconds)">
   </div>
-  <div class="card"><h2>Telegram Stars Prices (XTR)</h2>
+  <div class="card">
+   <h2>Telegram Stars Prices (XTR)</h2>
    <div class="grid2">
     <input id="st_h6" type="number" placeholder="6-Month Stars (75)">
     <input id="st_y1" type="number" placeholder="1-Year Stars (130)">
@@ -89,35 +123,116 @@ async function api(path,body){const c=cfg();if(!c.apiUrl)return null;const r=awa
 const publicCfg=()=>{const c=Object.assign({},cfg());delete c.botToken;delete c.github;delete c.adminKey;return c};
 const cleanVideos=()=>list('videos').filter(v=>!String(v.url).startsWith('blob:'));
 async function gh(path,opt={},accept='application/vnd.github+json'){const g=cfg().github;return fetch('https://api.github.com'+path,Object.assign({cache:'no-store'},opt,{headers:{Authorization:'Bearer '+g.pat,Accept:accept}}))}
-function target(n){const g=cfg().github;const repo=(n==='videos'||n==='config')&&g.publicRepo?g.publicRepo:g.repo;if(!g.user||!repo||!g.pat)throw Error('Set GitHub username, repo and PAT first');return{path:`/repos/${encodeURIComponent(g.user)}/${encodeURIComponent(repo)}`,branch:g.branch||'main'}}
+function target(n){
+ const g=cfg().github;
+ const isPub=n==='videos'||n==='config';
+ const repo=isPub?(g.publicRepo||g.repo):g.repo;
+ if(!g.user||!repo||!g.pat)throw Error(`Set GitHub username, ${isPub?'publicRepo/repo':'private repo'} and PAT first`);
+ return{path:`/repos/${encodeURIComponent(g.user)}/${encodeURIComponent(repo)}`,repo,branch:g.branch||'main'}
+}
 const b64=s=>{const b=new TextEncoder().encode(s);let o='';for(let i=0;i<b.length;i+=8192)o+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(o)};
-async function ghPush(names){const done=[],skipped=[];for(const n of names){const t=target(n);
- if(n==='vip'||n==='reports'){const r=await gh(t.path);if(!r.ok)throw Error('GitHub '+r.status);if(!(await r.json()).private){skipped.push(FILES[n]);continue}}
- const url=`${t.path}/contents/${FILES[n]}`;const cur=await gh(url+'?ref='+encodeURIComponent(t.branch));if(!cur.ok&&cur.status!==404)throw Error('GitHub '+cur.status);
- const sha=cur.ok?(await cur.json()).sha:undefined;const data=n==='config'?publicCfg():n==='videos'?cleanVideos():list(n);
- const r=await gh(url,{method:'PUT',body:JSON.stringify({message:'Update '+FILES[n],content:b64(JSON.stringify(data,null,2)),branch:t.branch,sha})});
- if(!r.ok)throw Error(FILES[n]+': GitHub '+r.status);done.push(FILES[n])}
- toast(`Pushed ${done.length} file(s)`+(skipped.length?`. Skipped ${skipped.join(', ')}: repo is PUBLIC`:''))}
-function applyData(n,d){if(n==='config'){if(!d||typeof d!=='object')return;const c=cfg();delete d.github;delete d.botToken;delete d.adminKey;saveCfg(Object.assign(c,d))}else if(Array.isArray(d))write(K[n],d)}
-async function ghPull(names){if(!confirm('Pull will replace data on this device with GitHub data. Continue?'))return false;let n_=0;for(const n of names){const t=target(n);const r=await gh(`${t.path}/contents/${FILES[n]}?ref=${encodeURIComponent(t.branch)}`,{},'application/vnd.github.raw+json');if(r.status===404)continue;if(!r.ok)throw Error('GitHub '+r.status);applyData(n,await r.json());n_++}toast(n_?`Restored ${n_} file(s)`:'No JSON files found');return true}
+async function ghPush(names){
+ const done=[],skipped=[];
+ for(const n of names){
+  const t=target(n);
+  if(n==='vip'||n==='reports'){
+   const r=await gh(t.path);
+   if(!r.ok)throw Error(`${t.repo}: GitHub ${r.status}`);
+   if(!(await r.json()).private){skipped.push(FILES[n]);continue}
+  }
+  const url=`${t.path}/contents/${FILES[n]}`;
+  const cur=await gh(url+'?ref='+encodeURIComponent(t.branch));
+  if(!cur.ok&&cur.status!==404)throw Error(`${FILES[n]}: GitHub ${cur.status}`);
+  const sha=cur.ok?(await cur.json()).sha:undefined;
+  const data=n==='config'?publicCfg():n==='videos'?cleanVideos():list(n);
+  const r=await gh(url,{method:'PUT',body:JSON.stringify({message:'Update '+FILES[n],content:b64(JSON.stringify(data,null,2)),branch:t.branch,sha})});
+  if(!r.ok)throw Error(`${FILES[n]}: GitHub ${r.status}`);
+  done.push(FILES[n]);
+ }
+ toast(`Pushed ${done.length} file(s)`+(skipped.length?`. Skipped ${skipped.join(', ')}: repo is PUBLIC`:''));
+}
+function applyData(n,d){
+ if(n==='config'){
+  if(!d||typeof d!=='object')return;
+  const c=cfg();
+  delete d.github;delete d.botToken;delete d.adminKey;
+  saveCfg(Object.assign(c,d));
+ }else if(Array.isArray(d))write(K[n],d);
+}
+async function ghPull(names){
+ if(!confirm('Pull will replace data on this device with GitHub data. Continue?'))return false;
+ let n_=0,missing=0;
+ for(const n of names){
+  const t=target(n);
+  const r=await gh(`${t.path}/contents/${FILES[n]}?ref=${encodeURIComponent(t.branch)}`,{},'application/vnd.github.raw+json');
+  if(r.status===404){missing++;continue}
+  if(!r.ok)throw Error(`${FILES[n]}: GitHub ${r.status}`);
+  applyData(n,await r.json());
+  n_++;
+ }
+ toast(n_?`Restored ${n_} file(s)`+(missing?` (${missing} missing)`:''):'No JSON files found');
+ return true;
+}
 const run=p=>Promise.resolve().then(p).catch(e=>toast(e.message||'Failed'));
 const daysLeft=()=>{const t=cfg().github.tokenSetAt;return t?Math.ceil((t+90*864e5-Date.now())/864e5):null};
 const patLabel=()=>{const d=daysLeft();return d===null?'No token saved':d>0?`PAT: ${d} days left of 90`:'PAT expired: regenerate'};
 const PAT_URL='https://github.com/settings/personal-access-tokens';
-function ghForm(){const g=cfg().github,f=(k,p,t='text')=>`<input id="gh_${k}" type="${t}" placeholder="${p}" value="${esc(g[k])}" autocomplete="off">`;
- return `${f('user','GitHub username')}${f('repo','Private data repo (vidoy-data)')}${f('publicRepo','Public site repo (vidoy-app)')}${f('branch','Branch')}<div class="row"><div class="grow">${f('pat','Fine-grained PAT','password')}</div><button class="btn" onclick="const i=$('#gh_pat');i.type=i.type==='password'?'text':'password'">Show</button></div><div class="row"><span class="pill" id="patDays">${patLabel()}</span><a class="btn" href="${PAT_URL}" target="_blank" rel="noopener">Refresh / Regenerate Token</a></div>`}
-function ghSave(reset){const c=cfg(),o=c.github.pat;['user','repo','publicRepo','branch','pat'].forEach(k=>c.github[k]=$('#gh_'+k).value.trim());if(reset||c.github.pat!==o)c.github.tokenSetAt=c.github.pat?Date.now():0;saveCfg(c);$('#patDays').textContent=patLabel()}
+function ghForm(){
+ const g=cfg().github,f=(k,p,t='text')=>`<input id="gh_${k}" type="${t}" placeholder="${p}" value="${esc(g[k])}" autocomplete="off">`;
+ return `${f('user','GitHub username')}${f('repo','Private data repo (vidoy-data)')}${f('publicRepo','Public site repo (vidoy-app)')}${f('branch','Branch')}<div class="row"><div class="grow">${f('pat','Fine-grained PAT','password')}</div><button class="btn" type="button" onclick="const i=$('#gh_pat');i.type=i.type==='password'?'text':'password'">Show</button></div><div class="row" style="margin-top:6px"><span class="pill" id="patDays">${patLabel()}</span><a class="btn" href="${PAT_URL}" target="_blank" rel="noopener">Refresh / Regenerate Token</a></div>`;
+}
+function ghSave(reset){
+ const c=cfg(),o=c.github.pat;
+ ['user','repo','publicRepo','branch','pat'].forEach(k=>c.github[k]=$('#gh_'+k).value.trim());
+ if(reset||c.github.pat!==o)c.github.tokenSetAt=c.github.pat?Date.now():0;
+ saveCfg(c);
+ $('#patDays').textContent=patLabel();
+}
 const fmt=t=>t?new Date(t).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'—';
-function render(){const v=list('vip'),r=list('reports');$('#bV').textContent=v.filter(x=>x.status==='Pending').length;$('#bB').textContent=r.filter(x=>x.status==='Open').length;const d=daysLeft();$('#bG').textContent=d===null?'–':Math.max(d,0)+'d';
- $('#vips').innerHTML=v.map(x=>{const exp=x.status==='Active'&&!isActive(x);return`<div class="card" data-id="${esc(x.id)}"><div class="row"><b class="grow">${esc(x.name)}</b><span class="pill ${esc(x.status)}">${exp?'Expired':esc(x.status)}</span></div><p class="mu">${x.username?'@'+esc(x.username):''} · ID ${esc(x.userId)}<br>₹${esc(x.amount)} · ${esc(x.plan)} · ${esc(x.method)}<br>UTR/Ref: ${esc(x.ref)||'—'}<br>Expires: ${fmt(x.expiresAt)}</p><div class="row" style="margin-top:8px"><button class="btn ok" data-a="on">Activate Plan</button><button class="btn" data-a="more">+30d</button><button class="btn" data-a="off">Revoke</button><button class="btn bad" data-a="del">Delete</button></div></div>`}).join('')||'<p class="mu">No VIP requests yet.</p>';
- $('#bugs').innerHTML=r.map(x=>`<div class="card" data-id="${esc(x.id)}"><div class="row"><b class="grow">${esc(x.videoTitle)}</b><span class="pill ${esc(x.status)}">${esc(x.status)}</span></div><p><span class="pill">${esc(x.category)}</span> ${esc(x.reason)}</p><p class="mu">${esc(x.notes)}<br>${fmt(x.createdAt)}</p><div class="row" style="margin-top:8px"><button class="btn ok" data-a="res">${x.status==='Open'?'Mark Resolved':'Reopen'}</button><a class="btn" href="vidoyplayer.html?startapp=${encodeURIComponent(x.videoId)}">Jump to Video</a><button class="btn bad" data-a="del">Delete</button></div></div>`).join('')||'<p class="mu">Inbox is empty.</p>'}
-function edit(name,e,fn){const a=e.target.dataset.a;if(!a)return;const id=e.target.closest('[data-id]').dataset.id;let all=list(name);const x=all.find(i=>i.id===id);if(a==='del'){if(!confirm('Delete permanently?'))return;all=all.filter(i=>i!==x)}else fn(a,x);write(K[name],all);render();if(cfg().autoPush&&cfg().github.pat)run(()=>ghPush([name]))}
+function render(){
+ const v=list('vip'),r=list('reports');
+ $('#bV').textContent=v.filter(x=>x.status==='Pending').length;
+ $('#bB').textContent=r.filter(x=>x.status==='Open').length;
+ const d=daysLeft();$('#bG').textContent=d===null?'–':Math.max(d,0)+'d';
+ $('#vips').innerHTML=v.map(x=>{
+  const exp=x.status==='Active'&&!isActive(x);
+  return`<div class="card" data-id="${esc(x.id)}"><div class="row"><b class="grow">${esc(x.name)}</b><span class="pill ${esc(x.status)}">${exp?'Expired':esc(x.status)}</span></div><p class="mu">${x.username?'@'+esc(x.username):''} · ID ${esc(x.userId)}<br>₹${esc(x.amount)} · ${esc(x.plan)} · ${esc(x.method)}<br>UTR/Ref: ${esc(x.ref)||'—'}<br>Expires: ${fmt(x.expiresAt)}</p><div class="row" style="margin-top:8px"><button class="btn ok" data-a="on">Activate Plan</button><button class="btn" data-a="more">+30d</button><button class="btn" data-a="off">Revoke</button><button class="btn bad" data-a="del">Delete</button></div></div>`;
+ }).join('')||'<p class="mu">No VIP requests yet.</p>';
+ $('#bugs').innerHTML=r.map(x=>`<div class="card" data-id="${esc(x.id)}"><div class="row"><b class="grow">${esc(x.videoTitle)}</b><span class="pill ${esc(x.status)}">${esc(x.status)}</span></div><p><span class="pill">${esc(x.category)}</span> ${esc(x.reason)}</p><p class="mu">${esc(x.notes)}<br>${fmt(x.createdAt)}</p><div class="row" style="margin-top:8px"><button class="btn ok" data-a="res">${x.status==='Open'?'Mark Resolved':'Reopen'}</button><a class="btn" href="vidoyplayer.html?startapp=${encodeURIComponent(x.videoId)}">Jump to Video</a><button class="btn bad" data-a="del">Delete</button></div></div>`).join('')||'<p class="mu">Inbox is empty.</p>';
+}
+function edit(name,e,fn){
+ const a=e.target.dataset.a;if(!a)return;
+ const id=e.target.closest('[data-id]').dataset.id;
+ let all=list(name);const x=all.find(i=>i.id===id);
+ if(a==='del'){if(!confirm('Delete permanently?'))return;all=all.filter(i=>i!==x)}else fn(a,x);
+ write(K[name],all);render();
+ if(cfg().autoPush&&cfg().github.pat)run(()=>ghPush([name]));
+}
 const sync=x=>api('/admin/vip',{record:x,adminKey:cfg().adminKey||''}).catch(()=>toast('Server sync failed'));
 $('#vips').onclick=e=>edit('vip',e,(a,x)=>{const days=x.days||30;if(a==='on'){x.status='Active';x.expiresAt=Date.now()+days*864e5}if(a==='more'){x.expiresAt=Math.max(Date.now(),x.expiresAt||0)+30*864e5;x.status='Active'}if(a==='off')x.status='Revoked';sync(x)});
 $('#bugs').onclick=e=>edit('reports',e,(a,x)=>x.status=x.status==='Open'?'Resolved':'Open');
-function grant(){const name=$('#gN').value.trim(),id=$('#gID').value.trim(),[days,amount]=$('#gP').value.split('|').map(Number);if(!name||!/^(\d+|web-\w+)$/.test(id))return toast('Enter name and numeric user ID');const x={id:uid(),userId:id,name,username:$('#gU').value.trim().replace(/^@/,''),plan:$('#gP').selectedOptions[0].text,days,amount,method:$('#gM').value,ref:$('#gR').value.trim(),status:'Active',createdAt:Date.now(),expiresAt:Date.now()+days*864e5};write(K.vip,[x,...list('vip')]);sync(x);render();toast('VIP granted');if(cfg().autoPush&&cfg().github.pat)run(()=>ghPush(['vip']))}
-function cfgUI(){const c=cfg(),s=c.stars||{};['apiUrl','adminKey','upiId','adsgramBlockId','monetagZoneId','adCooldown'].forEach(k=>{if($('#c_'+k))$('#c_'+k).value=c[k]??''});['h6','y1','m3','m1'].forEach(k=>{if($('#st_'+k))$('#st_'+k).value=s[k]??''});if($('#c_autoPush'))$('#c_autoPush').checked=!!c.autoPush}
-function saveConsoleCfg(){const c=cfg();['apiUrl','adminKey','upiId','adsgramBlockId','monetagZoneId'].forEach(k=>c[k]=$('#c_'+k).value.trim());c.adCooldown=Number($('#c_adCooldown').value||60);c.stars={h6:Number($('#st_h6').value||75),y1:Number($('#st_y1').value||130),m3:Number($('#st_m3').value||30),m1:Number($('#st_m1').value||25)};c.autoPush=!!$('#c_autoPush').checked;saveCfg(c);toast('Config saved');if(c.autoPush&&c.github.pat)run(()=>ghPush(['config']))}
+function grant(){
+ const name=$('#gN').value.trim(),id=$('#gID').value.trim(),[days,amount]=$('#gP').value.split('|').map(Number);
+ if(!name||!/^(\d+|web-\w+)$/.test(id))return toast('Enter name and numeric user ID');
+ const x={id:uid(),userId:id,name,username:$('#gU').value.trim().replace(/^@/,''),plan:$('#gP').selectedOptions[0].text,days,amount,method:$('#gM').value,ref:$('#gR').value.trim(),status:'Active',createdAt:Date.now(),expiresAt:Date.now()+days*864e5};
+ write(K.vip,[x,...list('vip')]);sync(x);render();toast('VIP granted');
+ if(cfg().autoPush&&cfg().github.pat)run(()=>ghPush(['vip']));
+}
+function cfgUI(){
+ const c=cfg(),s=c.stars||{};
+ ['apiUrl','adminKey','upiId','adsgramBlockId','monetagZoneId','adCooldown'].forEach(k=>{if($('#c_'+k))$('[id="c_'+k+'"]').value=c[k]??''});
+ ['h6','y1','m3','m1'].forEach(k=>{if($('#st_'+k))$('[id="st_'+k+'"]').value=s[k]??''});
+ if($('#c_autoPush'))$('#c_autoPush').checked=!!c.autoPush;
+}
+function saveConsoleCfg(){
+ const c=cfg();
+ ['apiUrl','adminKey','upiId','adsgramBlockId','monetagZoneId'].forEach(k=>c[k]=$('#c_'+k).value.trim());
+ c.adCooldown=Number($('#c_adCooldown').value||60);
+ c.stars={h6:Number($('#st_h6').value||75),y1:Number($('#st_y1').value||130),m3:Number($('#st_m3').value||30),m1:Number($('#st_m1').value||25)};
+ c.autoPush=!!$('#c_autoPush').checked;
+ saveCfg(c);toast('Config saved');
+ if(c.autoPush&&c.github.pat)run(()=>ghPush(['config']));
+}
 function vaultUI(){$('#ghf').innerHTML=ghForm()}
 function pull(){run(async()=>{ghSave();if(await ghPull(Object.keys(FILES))){vaultUI();cfgUI();render()}})}
 function backup(){const d={videos:cleanVideos(),vip:list('vip'),reports:list('reports'),config:publicCfg()};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}));a.download='vidoy-backup.json';document.body.append(a);a.click();a.remove()}
