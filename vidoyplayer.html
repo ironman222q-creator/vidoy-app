@@ -48,9 +48,10 @@ select option{background:#12121b}
 #stage.cover canvas,#stage.cover video{object-fit:cover}
 #stage.rot{position:fixed;z-index:80;top:50%;left:50%;transform:translate(-50%,-50%) rotate(90deg);border-radius:0;background:#07070c}
 
-.top-bar-overlay{position:absolute;top:0;left:0;right:0;z-index:4;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;pointer-events:none}
+/* Transparent overlay bar directly over active video */
+.top-bar-overlay{position:absolute;top:0;left:0;right:0;z-index:6;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:transparent;pointer-events:none}
 .top-bar-overlay>*{pointer-events:auto}
-.glass-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:99px;border:1px solid rgba(255,255,255,.22);background:rgba(15,15,24,.82);color:#fff;font:600 12.5px system-ui;cursor:pointer;transition:transform .15s,background .2s}
+.glass-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:99px;border:1px solid rgba(255,255,255,.22);background:rgba(15,15,24,.72);color:#fff;font:600 12.5px system-ui;cursor:pointer;transition:transform .15s,background .2s}
 .glass-pill:active{transform:scale(.94);background:rgba(139,92,246,.55)}
 
 #big{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:70px;height:70px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:rgba(15,15,24,.78);color:#fff;font-size:26px;z-index:3;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:opacity .25s,transform .15s}
@@ -76,7 +77,15 @@ select option{background:#12121b}
 #rotBtn svg{width:16px;height:16px;flex-shrink:0}
 
 #speeds{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1);justify-content:center}
-.simple #bar .adv,.simple~.wrap .adv,.simple #speeds{display:none}
+
+/* Distinct Simple vs Advance Player modes */
+#player.simple .adv,
+#player.simple #speeds,
+#player.simple #upnext,
+#player.simple #upnextTitle{display:none!important}
+#player.advance .mode-badge{color:#6ee7b7;border-color:#10b98166}
+#player.simple .mode-badge{color:#fcd34d;border-color:#f59e0b66}
+
 .v-title-card{padding:14px;margin-bottom:12px}
 #upnext .card{cursor:pointer;transition:border-color .15s,background .15s}
 #upnext .card:active{background:rgba(139,92,246,.14);border-color:rgba(139,92,246,.4)}
@@ -132,7 +141,10 @@ select option{background:#12121b}
  </div>
  <div class="wrap">
   <div class="card v-title-card">
-   <span class="pill adv" style="margin-bottom:8px">Audio: English</span>
+   <div class="row" style="margin-bottom:8px;justify-content:space-between">
+    <span class="pill adv">Audio: English</span>
+    <span class="pill mode-badge" id="modeBadge">Simple Mode</span>
+   </div>
    <h2 id="vtitle" style="margin:2px 0 12px;font-size:17px;line-height:1.35"></h2>
    <div class="grid2">
     <button class="btn pri" onclick="download()">⬇ Fast Download</button>
@@ -142,7 +154,7 @@ select option{background:#12121b}
    </div>
    <button class="btn bad full" style="margin-top:10px" onclick="report()">⚑ Report Issue</button>
   </div>
-  <h2 style="margin-top:16px">Up Next</h2>
+  <h2 id="upnextTitle" style="margin-top:16px">Up Next</h2>
   <div id="upnext"></div>
  </div>
 </div>
@@ -183,7 +195,7 @@ function ghForm(){const g=cfg().github,f=(k,p,t='text')=>`<input id="gh_${k}" ty
  return `${f('user','GitHub username')}${f('repo','Private data repo (vidoy-data)')}${f('publicRepo','Public site repo (vidoy-app)')}${f('branch','Branch')}<div class="row"><div class="grow">${f('pat','Fine-grained PAT','password')}</div><button class="btn" onclick="const i=$('#gh_pat');i.type=i.type==='password'?'text':'password'">Show</button></div><div class="row"><span class="pill" id="patDays">${patLabel()}</span><a class="btn" href="${PAT_URL}" target="_blank" rel="noopener">Refresh / Regenerate Token</a></div>`}
 function ghSave(reset){const c=cfg(),o=c.github.pat;['user','repo','publicRepo','branch','pat'].forEach(k=>c.github[k]=$('#gh_'+k).value.trim());if(reset||c.github.pat!==o)c.github.tokenSetAt=c.github.pat?Date.now():0;saveCfg(c);if($('#patDays'))$('#patDays').textContent=patLabel()}
 const DEMOS=[{id:'demo916',title:'Neon Rain (Demo 9:16)',url:'',thumb:'',ratio:'9:16'},{id:'demo169',title:'Aurora Drive (Demo 16:9)',url:'',thumb:'',ratio:'16:9'}];
-const vd=$('#vd'),cv=$('#cv'),ctx=cv.getContext('2d'),stage=$('#stage');
+const vd=$('#vd'),cv=$('#cv'),ctx=cv.getContext('2d'),stage=$('#stage'),player=$('#player');
 let cur=null,fake=false,F={t:0,d:30,paused:true,rate:1},muted=false,last=0,mode=read('vidoy_mode','simple');
 const all=()=>{const v=list('videos');return v.concat(DEMOS.filter(d=>!v.some(x=>x.id===d.id)))};
 function renderVIP(){const a=isCurrentUserAdFree();$('#promo').innerHTML=a?'<span class="pill Active">✓ Ad-Free Active</span>':'<b class="grow">PRE-NEW YEAR SALE! 50% OFF VIP</b><button class="btn pri" onclick="goVIP()">Get VIP →</button>';$('#adfree').classList.toggle('hide',a);if($('#vipTop'))$('#vipTop').classList.toggle('hide',a)}
@@ -196,7 +208,7 @@ function parse(s){s=String(s||'').trim();if(!s)return null;
  return{id:clean,altId:clean.split('_').pop()}}
 function lookup(s){const p=parse(s);if(!p)return toast('Paste a link or code first');const v=p.video||all().find(x=>String(x.id)===p.id||String(x.startapp||'')===p.id||(p.altId&&String(x.id)===p.altId));if(!v)return toast('Video not found; playing demo preview');open_(v)}
 function open_(v){if(typeof v==='string')v=all().find(x=>x.id===v);if(!v)return toast('Video not found');$('#fetching').classList.remove('hide');$('#fetching').scrollIntoView({block:'center'});setTimeout(()=>show(v),600)}
-function show(v){unrotate();cur=v;$('#fetching').classList.add('hide');$('#home').classList.add('hide');$('#player').classList.remove('hide');renderVIP();
+function show(v){unrotate();cur=v;$('#fetching').classList.add('hide');$('#home').classList.add('hide');player.classList.remove('hide');renderVIP();
  $('#vtitle').textContent=v.title;setRatio(v.ratio==='16:9'?'h':'v');F={t:0,d:30,paused:true,rate:1};vd.pause();
  const url=safeUrl(v.url||v.src||v.stream);fake=!url;vd.classList.toggle('hide',fake);cv.classList.toggle('hide',!fake);
  if(url){vd.src=url;vd.muted=muted;vd.poster=safeUrl(v.thumb)}else vd.removeAttribute('src');
@@ -207,7 +219,7 @@ function setRatio(r){stage.classList.remove('v','h');stage.classList.add(r);$('#
 vd.onloadedmetadata=()=>{if(cur&&cur.ratio==='Auto')setRatio(vd.videoWidth>vd.videoHeight?'h':'v')};
 vd.onerror=()=>{if(!vd.getAttribute('src'))return;fake=true;vd.classList.add('hide');cv.classList.remove('hide');toast('Video could not load. Showing preview')};
 vd.onclick=cv.onclick=()=>toggle();
-function goHome(){unrotate();vd.pause();F.paused=true;cur=null;$('#player').classList.add('hide');$('#home').classList.remove('hide');renderVIP()}
+function goHome(){unrotate();vd.pause();F.paused=true;cur=null;player.classList.add('hide');$('#home').classList.remove('hide');renderVIP()}
 const paused=()=>fake?F.paused:vd.paused;
 function toggle(){if(fake){F.paused=!F.paused}else vd.paused?vd.play().catch(()=>toast('Tap play again')):vd.pause()}
 function toggleMute(){muted=!muted;vd.muted=muted;$('#mute').textContent=muted?'🔇':'🔊'}
@@ -220,7 +232,7 @@ function size(){if(!stage.classList.contains('rot')){stage.style.width='';stage.
 function unrotate(){stage.classList.remove('rot');stage.style.width=stage.style.height='';document.body.style.overflow='';if($('#rotTxt'))$('#rotTxt').textContent='Rotate';try{TG&&TG.enableVerticalSwipes&&TG.enableVerticalSwipes()}catch(e){}}
 function rotate(){if(stage.classList.contains('rot'))return unrotate();stage.classList.add('rot');document.body.style.overflow='hidden';if($('#rotTxt'))$('#rotTxt').textContent='Exit';size();try{TG&&TG.disableVerticalSwipes&&TG.disableVerticalSwipes()}catch(e){}}
 addEventListener('resize',size);
-function setMode(m){mode=m;write('vidoy_mode',m);stage.classList.remove('simple','advance');stage.classList.add(m);$('#mS').classList.toggle('pri',m==='simple');$('#mA').classList.toggle('pri',m==='advance')}
+function setMode(m){mode=m;write('vidoy_mode',m);player.classList.remove('simple','advance');player.classList.add(m);stage.classList.remove('simple','advance');stage.classList.add(m);$('#mS').classList.toggle('pri',m==='simple');$('#mA').classList.toggle('pri',m==='advance');if($('#modeBadge'))$('#modeBadge').textContent=m==='advance'?'Advance Mode':'Simple Mode'}
 const mmss=s=>isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'0:00';
 function frame(ts){const dt=Math.min((ts-last)/1000,.1)||0;last=ts;
  if(cur){if(fake&&!F.paused)F.t=(F.t+dt*F.rate)%F.d;
