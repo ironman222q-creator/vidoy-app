@@ -40,46 +40,43 @@ select option{background:#12121b}
 .vip-top-txt{font-size:12.5px;font-weight:700;color:#fff;display:flex;align-items:center;gap:6px}
 .vip-top-btn{padding:6px 12px;border-radius:99px;background:linear-gradient(135deg,#f59e0b,#f97316);color:#111;font-size:11.5px;font-weight:800;white-space:nowrap;border:0;cursor:pointer}
 
-/* ===== Modern Video Stage & Controls (No Cropping, No Blur) ===== */
-#stage{position:relative;background:#000;width:100%;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.5)}
-#stage.v{height:calc(100dvh - 168px);min-height:380px;max-height:78dvh}
-#stage.h{width:100%;height:auto;aspect-ratio:16/9;max-height:70dvh}
-#stage canvas,#stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:transform .25s ease}
+/* ===== Video Stage (No Cropping, No Blur) ===== */
+#stage{position:relative;background:#07070c;width:100%;overflow:hidden}
+#stage.v{height:calc(100dvh - 180px);min-height:380px;max-height:76dvh}
+#stage.h{width:100%;height:auto;aspect-ratio:16/9;max-height:68dvh}
+#stage canvas,#stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#07070c}
 #stage.cover canvas,#stage.cover video{object-fit:cover}
-#stage.rot{position:fixed;inset:0;z-index:80;width:100dvh;height:100dvw;min-height:0;max-width:none;max-height:none;top:50%;left:50%;transform:translate(-50%,-50%) rotate(90deg);border-radius:0}
-#stage.rot .top-bar-overlay{padding:12px 16px}
-#stage.rot #bar{padding:10px 16px 14px}
+#stage.rot{position:fixed;z-index:80;top:50%;left:50%;transform:translate(-50%,-50%) rotate(90deg);border-radius:0;background:#07070c}
 
-.top-bar-overlay{position:absolute;top:0;left:0;right:0;z-index:4;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:linear-gradient(180deg,rgba(0,0,0,.72),transparent);pointer-events:none}
+.top-bar-overlay{position:absolute;top:0;left:0;right:0;z-index:4;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;pointer-events:none}
 .top-bar-overlay>*{pointer-events:auto}
 .glass-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:99px;border:1px solid rgba(255,255,255,.22);background:rgba(15,15,24,.82);color:#fff;font:600 12.5px system-ui;cursor:pointer;transition:transform .15s,background .2s}
 .glass-pill:active{transform:scale(.94);background:rgba(139,92,246,.55)}
 
-#big{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:70px;height:70px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:rgba(15,15,24,.78);color:#fff;font-size:26px;z-index:3;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 12px 34px rgba(0,0,0,.55);transition:opacity .25s,transform .15s}
+#big{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:70px;height:70px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:rgba(15,15,24,.78);color:#fff;font-size:26px;z-index:3;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:opacity .25s,transform .15s}
 #big:active{transform:translate(-50%,-50%) scale(.92)}
 #stage.playing.advance #big,#stage.playing #big{opacity:0;pointer-events:none}
 .h #big{width:56px;height:56px;font-size:22px}
 
-#cue{position:absolute;bottom:98px;left:50%;transform:translateX(-50%);white-space:nowrap;z-index:2;background:rgba(15,15,24,.82);border:1px solid rgba(255,255,255,.18);padding:5px 12px;border-radius:99px;font-size:11.5px;color:#e5e5f5;pointer-events:none}
+#cue{position:absolute;bottom:106px;left:50%;transform:translateX(-50%);white-space:nowrap;z-index:2;background:rgba(15,15,24,.82);border:1px solid rgba(255,255,255,.18);padding:5px 12px;border-radius:99px;font-size:11.5px;color:#e5e5f5;pointer-events:none}
 .h #cue,#stage.rot #cue{display:none}
 
-#bar{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:18px 12px 12px;background:linear-gradient(180deg,transparent 0%,rgba(8,8,14,.86) 35%,rgba(8,8,14,.98) 100%);border-top:1px solid rgba(255,255,255,.06);font-size:12px}
-#seek{width:100%;height:6px;margin:0 0 10px;padding:0;border:0;background:rgba(255,255,255,.22);border-radius:99px;accent-color:var(--vi);cursor:pointer;filter:drop-shadow(0 0 8px rgba(139,92,246,.55))}
+/* ===== Separated Controls Bar ===== */
+#bar{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:10px 12px 12px;background:rgba(8,8,14,.94);border-top:1px solid rgba(255,255,255,.08);font-size:12px}
+#seek{width:100%;height:7px;margin:0 0 10px;padding:0;border:0;background:rgba(255,255,255,.24);border-radius:99px;accent-color:var(--vi);cursor:pointer;display:block}
 
-.ctrl-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:nowrap}
-.ctrl-left,.ctrl-right{display:flex;align-items:center;gap:6px;min-width:0}
-.simple .ctrl-left{flex:1}
-.simple .ctrl-right{gap:8px}
-.ctrl-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:36px;min-width:36px;padding:0 10px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.10);color:#fff;font:600 12.5px system-ui;cursor:pointer;white-space:nowrap;transition:transform .12s,background .15s}
+.ctrl-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ctrl-left,.ctrl-right{display:flex;align-items:center;gap:8px}
+.ctrl-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:36px;min-width:36px;padding:0 11px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.10);color:#fff;font:600 12.5px system-ui;cursor:pointer;white-space:nowrap}
 .ctrl-btn:active{transform:scale(.93)}
 #time{font-variant-numeric:tabular-nums;font-size:12px;font-weight:600;color:#e8e8f5;white-space:nowrap}
 
-#rotBtn{min-height:38px;padding:0 13px;border-radius:12px;border:1px solid rgba(255,255,255,.28);background:linear-gradient(135deg,var(--vi),var(--in));color:#fff;font:700 12.5px system-ui;box-shadow:0 6px 18px rgba(99,102,241,.45);display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap;transition:transform .15s}
+#rotBtn{min-height:38px;padding:0 13px;border-radius:12px;border:1px solid rgba(255,255,255,.28);background:linear-gradient(135deg,var(--vi),var(--in));color:#fff;font:700 12.5px system-ui;display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
 #rotBtn:active{transform:scale(.93)}
 #rotBtn svg{width:16px;height:16px;flex-shrink:0}
 
 #speeds{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1);justify-content:center}
-.simple #seek,.simple #bar .adv,.simple~.wrap .adv,.simple #speeds{display:none}
+.simple #bar .adv,.simple~.wrap .adv,.simple #speeds{display:none}
 .v-title-card{padding:14px;margin-bottom:12px}
 #upnext .card{cursor:pointer;transition:border-color .15s,background .15s}
 #upnext .card:active{background:rgba(139,92,246,.14);border-color:rgba(139,92,246,.4)}
@@ -114,10 +111,10 @@ select option{background:#12121b}
   <button id="big" onclick="toggle()" aria-label="Play or pause">▶</button>
   <div id="cue">↓ Scroll for Next &amp; Actions</div>
   <div id="bar">
-   <input type="range" id="seek" min="0" max="1000" value="0">
+   <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Seek video">
    <div class="ctrl-row">
     <div class="ctrl-left">
-     <button class="ctrl-btn adv" id="pp" onclick="toggle()">▶</button>
+     <button class="ctrl-btn" id="pp" onclick="toggle()">▶</button>
      <span id="time">0:00 / 0:00</span>
     </div>
     <div class="ctrl-right">
