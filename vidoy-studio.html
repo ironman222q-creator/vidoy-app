@@ -1,1 +1,122 @@
-
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07070c">
+<title>VidoyPlayer Studio</title>
+<style>
+:root{--bg:#07070c;--card:rgba(255,255,255,.045);--line:rgba(255,255,255,.09);--tx:#f2f2f8;--mu:#9a9ab0;--vi:#8b5cf6;--in:#6366f1;--em:#10b981;--red:#f43f5e;--am:#f59e0b}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(600px 400px at 90% -5%,rgba(139,92,246,.22),transparent),radial-gradient(500px 400px at -10% 60%,rgba(16,185,129,.10),transparent),var(--bg);background-attachment:fixed;color:var(--tx);font:14px/1.45 system-ui,Roboto,sans-serif;min-height:100vh;overflow-x:hidden}
+.tg{position:sticky;top:0;z-index:20;height:56px;display:flex;align-items:center;gap:14px;padding:0 14px;background:#11111a;border-bottom:1px solid var(--line)}
+.tg b{flex:1;font-size:16px}.tg button{background:none;border:0;color:var(--tx);font-size:20px;min-width:28px}
+.wrap{max-width:520px;margin:auto;padding:14px 14px 80px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px;backdrop-filter:blur(14px)}
+h2{font-size:16px;margin-bottom:8px}.mu{color:var(--mu);font-size:12.5px}
+input,textarea,select{width:100%;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;padding:11px 12px;color:var(--tx);font:inherit;margin:5px 0;outline:0}
+select option{background:#12121b}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:12px;padding:10px 14px;font:600 13px system-ui;cursor:pointer;text-decoration:none;transition:.2s}
+.pri{background:linear-gradient(135deg,var(--vi),var(--in));border-color:transparent;box-shadow:0 8px 24px rgba(99,102,241,.3)}
+.ok{background:rgba(16,185,129,.18);border-color:rgba(16,185,129,.4)}.bad{background:rgba(244,63,94,.15);border-color:rgba(244,63,94,.4)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.grow{flex:1;min-width:0}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.full{width:100%}
+.pill{display:inline-block;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--tx)}
+.pill.Pending{color:#fcd34d;border-color:#f59e0b66}
+.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs .btn{flex:1;padding:9px 6px}.tabs .on{background:linear-gradient(135deg,var(--vi),var(--in))}
+.hide{display:none!important}
+.modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:520px;max-height:88vh;overflow:auto;background:#101019;border:1px solid var(--line);border-radius:24px 24px 0 0;padding:18px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:99;background:#1c1c2a;border:1px solid var(--line);padding:10px 16px;border-radius:14px;font-size:13px;width:max-content;max-width:90vw;opacity:0;pointer-events:none;transition:.25s}
+#toast.show{opacity:1}
+#drop{display:block;border:2px dashed #8b5cf688;border-radius:14px;padding:18px;text-align:center;margin-bottom:8px}
+.th{width:58px;height:58px;border-radius:12px;background:linear-gradient(135deg,#8b5cf6,#10b981);object-fit:cover}summary{cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <details class="card"><summary><b>Bot &amp; GitHub Sync</b> <span class="pill" id="sum"></span></summary><div id="sync"></div></details>
+ <div class="tabs"><button class="btn on" data-t="bulk">Bulk Paste</button><button class="btn" data-t="single">Single Link</button><button class="btn" data-t="file">Upload File</button></div>
+ <div class="card pane" id="bulk"><div class="tabs"><button class="btn on" data-s="bL">Video Links</button><button class="btn" data-s="bI">Image Links</button><button class="btn" data-s="bT">Video Titles</button></div>
+  <textarea class="sub" id="bL" rows="7" placeholder="One direct .mp4 URL per line"></textarea><textarea class="sub hide" id="bI" rows="7" placeholder="One thumbnail URL per line (same order)"></textarea><textarea class="sub hide" id="bT" rows="7" placeholder="One title per line (blank = Video N)"></textarea>
+  <div class="grid2"><button class="btn" onclick="demo()">Fill Demo Data</button><button class="btn pri" onclick="bulk()">Save / Import All</button></div></div>
+ <div class="card pane hide" id="single"><input id="sU" placeholder="Video URL"><input id="sI" placeholder="Image / Thumbnail URL"><input id="sT" placeholder="Title (Optional — defaults to Video N)"><select id="sR"><option>Auto</option><option>9:16</option><option>16:9</option></select><button class="btn pri full" onclick="single()">Add Video</button></div>
+ <div class="card pane hide" id="file"><label id="drop">Tap or drop a video file<input type="file" id="fV" accept="video/*"></label><p class="mu">Thumbnail (optional)</p><input type="file" id="fI" accept="image/*"><input id="fT" placeholder="Title (optional)"><select id="fR"><option>Auto</option><option>9:16</option><option>16:9</option></select><button class="btn pri full" onclick="upload()">Upload &amp; Add to Queue</button><p class="mu" style="margin-top:8px">⚠ Local preview only: blob URLs are not pushed to GitHub.</p></div>
+ <h2>Manage Videos Queue (<span id="count">0</span>)</h2><div id="queue"></div>
+</div>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const K={videos:'vidoy_videos',vip:'vidoy_vip_users',reports:'vidoy_bug_reports',config:'vidoy_config'};
+const FILES={videos:'videos.json',vip:'vip_users.json',reports:'reports.json',config:'config.json'};
+const mem={};
+function read(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):(k in mem?mem[k]:d)}catch(e){return k in mem?mem[k]:d}}
+function write(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('Storage full / blocked')}}
+const list=n=>{const v=read(K[n],[]);return Array.isArray(v)?v:[]};
+const cfg=()=>{const c=read(K.config,{})||{};c.github=Object.assign({user:'',repo:'',publicRepo:'',branch:'main',pat:'',tokenSetAt:0},c.github);return c};
+const saveCfg=c=>write(K.config,c);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function toast(m){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';document.body.append(t)}t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3200)}
+let TG=null,inTG=false;
+function initTG(){TG=window.Telegram&&Telegram.WebApp||null;inTG=!!(TG&&TG.initData);if(TG){try{TG.ready();TG.expand()}catch(e){}}}
+(()=>{const s=document.createElement('script');s.src='https://telegram.org/js/telegram-web-app.js';s.onload=initTG;document.head.append(s)})();
+function closeApp(){if(inTG)TG.close();else if(history.length>1)history.back();else toast('Website mode: close the tab')}
+function topbar(title){document.body.insertAdjacentHTML('afterbegin',`<div class="tg"><button onclick="closeApp()" aria-label="Close">✕</button><b>${title}</b><button onclick="scrollTo({top:0,behavior:'smooth'})">⌄</button><button onclick="appMenu()">⋮</button></div>`)}
+function modal(html){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="sheet">${html}</div>`;m.onclick=e=>{if(e.target===m||e.target.dataset.close!==undefined)m.remove()};document.body.append(m);return m}
+function appMenu(){modal(`<h2>VidoyPlayer apps</h2>${[['vidoyplayer.html','Player'],['vidoy-paybot.html','VIP Checkout'],['vidoy-vip-console.html','VIP Console']].map(a=>`<a class="btn full" style="margin:4px 0" href="${a[0]}">${a[1]}</a>`).join('')}<button class="btn full" data-close>Close</button>`)}
+function safeUrl(u){u=String(u||'').trim();return /^(https?:\/\/|blob:)/i.test(u)?u:''}
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copied')}catch(e){prompt('Copy this:',t)}}
+const publicCfg=()=>{const c=Object.assign({},cfg());delete c.botToken;delete c.github;delete c.adminKey;return c};
+const cleanVideos=()=>list('videos').filter(v=>!String(v.url).startsWith('blob:'));
+async function gh(path,opt={},accept='application/vnd.github+json'){const g=cfg().github;return fetch('https://api.github.com'+path,Object.assign({cache:'no-store'},opt,{headers:{Authorization:'Bearer '+g.pat,Accept:accept}}))}
+function target(n){const g=cfg().github;const repo=(n==='videos'||n==='config')&&g.publicRepo?g.publicRepo:g.repo;if(!g.user||!repo||!g.pat)throw Error('Set GitHub username, repo and PAT first');return{path:`/repos/${encodeURIComponent(g.user)}/${encodeURIComponent(repo)}`,branch:g.branch||'main'}}
+const b64=s=>{const b=new TextEncoder().encode(s);let o='';for(let i=0;i<b.length;i+=8192)o+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(o)};
+async function ghPush(names){const done=[],skipped=[];for(const n of names){const t=target(n);
+ if(n==='vip'||n==='reports'){const r=await gh(t.path);if(!r.ok)throw Error('GitHub '+r.status);if(!(await r.json()).private){skipped.push(FILES[n]);continue}}
+ const url=`${t.path}/contents/${FILES[n]}`;const cur=await gh(url+'?ref='+encodeURIComponent(t.branch));if(!cur.ok&&cur.status!==404)throw Error('GitHub '+cur.status);
+ const sha=cur.ok?(await cur.json()).sha:undefined;const data=n==='config'?publicCfg():n==='videos'?cleanVideos():list(n);
+ const r=await gh(url,{method:'PUT',body:JSON.stringify({message:'Update '+FILES[n],content:b64(JSON.stringify(data,null,2)),branch:t.branch,sha})});
+ if(!r.ok)throw Error(FILES[n]+': GitHub '+r.status);done.push(FILES[n])}
+ toast(`Pushed ${done.length} file(s)`+(skipped.length?`. Skipped ${skipped.join(', ')}: repo is PUBLIC`:''))}
+function applyData(n,d){if(n==='config'){if(!d||typeof d!=='object')return;const c=cfg();delete d.github;delete d.botToken;delete d.adminKey;saveCfg(Object.assign(c,d))}else if(Array.isArray(d))write(K[n],d)}
+async function ghPull(names){if(!confirm('Pull will replace data on this device with GitHub data. Continue?'))return false;let n_=0;for(const n of names){const t=target(n);const r=await gh(`${t.path}/contents/${FILES[n]}?ref=${encodeURIComponent(t.branch)}`,{},'application/vnd.github.raw+json');if(r.status===404)continue;if(!r.ok)throw Error('GitHub '+r.status);applyData(n,await r.json());n_++}toast(n_?`Restored ${n_} file(s)`:'No JSON files found');return true}
+const run=p=>Promise.resolve().then(p).catch(e=>toast(e.message||'Failed'));
+const daysLeft=()=>{const t=cfg().github.tokenSetAt;return t?Math.ceil((t+90*864e5-Date.now())/864e5):null};
+const patLabel=()=>{const d=daysLeft();return d===null?'No token saved':d>0?`PAT: ${d} days left of 90`:'PAT expired: regenerate'};
+const PAT_URL='https://github.com/settings/personal-access-tokens';
+function ghForm(){const g=cfg().github,f=(k,p,t='text')=>`<input id="gh_${k}" type="${t}" placeholder="${p}" value="${esc(g[k])}" autocomplete="off">`;
+ return `${f('user','GitHub username')}${f('repo','Private data repo (vidoy-data)')}${f('publicRepo','Public site repo (vidoy-app)')}${f('branch','Branch')}<div class="row"><div class="grow">${f('pat','Fine-grained PAT','password')}</div><button class="btn" onclick="const i=$('#gh_pat');i.type=i.type==='password'?'text':'password'">Show</button></div><div class="row"><span class="pill" id="patDays">${patLabel()}</span><a class="btn" href="${PAT_URL}" target="_blank" rel="noopener">Refresh / Regenerate Token</a></div>`}
+function ghSave(reset){const c=cfg(),o=c.github.pat;['user','repo','publicRepo','branch','pat'].forEach(k=>c.github[k]=$('#gh_'+k).value.trim());if(reset||c.github.pat!==o)c.github.tokenSetAt=c.github.pat?Date.now():0;saveCfg(c);$('#patDays').textContent=patLabel()}
+const nextN=()=>list('videos').reduce((m,v)=>{const x=/^Video (\d+)$/.exec(v.title);return x?Math.max(m,+x[1]):m},0)+1;
+function maybeAutoPush(){if(cfg().autoPush&&cfg().github.pat)run(()=>ghPush(['videos']))}
+function add(items){const all=list('videos');let n=nextN();items.forEach(v=>{all.push(Object.assign({id:uid(),createdAt:Date.now()},v,{title:v.title||'Video '+n++}))});write(K.videos,all);queue();toast(`Added ${items.length} video(s)`);maybeAutoPush()}
+const isWeb=u=>/^https?:\/\/\S+$/i.test(u);
+function bulk(){const lines=id=>$('#'+id).value.split(/\r?\n/).map(s=>s.trim());
+ const links=lines('bL').filter(Boolean),imgs=lines('bI').filter(Boolean),titles=$('#bT').value.replace(/\s+$/,'').split(/\r?\n/).map(s=>s.trim());
+ if(!links.length)return toast('Add at least one video link');const bad=links.findIndex(u=>!isWeb(u));if(bad>=0)return toast(`Video link ${bad+1} is not a valid URL`);
+ add(links.map((url,i)=>({url,thumb:safeUrl(imgs[i]),title:titles[i]||'',ratio:'Auto'})));['bL','bI','bT'].forEach(i=>$('#'+i).value='')}
+function demo(){$('#bL').value='https://example.com/clip-one.mp4\nhttps://example.com/clip-two.mp4';$('#bI').value='';$('#bT').value='City Lights';toast('Sample links filled')}
+function single(){const url=$('#sU').value.trim();if(!isWeb(url))return toast('Enter a valid video URL');add([{url,thumb:safeUrl($('#sI').value),title:$('#sT').value.trim(),ratio:$('#sR').value}]);['sU','sI','sT'].forEach(i=>$('#'+i).value='')}
+let dropped=null;
+function upload(){const f=dropped||$('#fV').files[0];if(!f||!f.type.startsWith('video/'))return toast('Choose a video file');const t=$('#fI').files[0];add([{url:URL.createObjectURL(f),thumb:t?URL.createObjectURL(t):'',title:$('#fT').value.trim(),ratio:$('#fR').value}]);dropped=null;$('#fV').value=$('#fI').value=$('#fT').value=''}
+const drop=$('#drop');drop.ondragover=e=>e.preventDefault();drop.ondrop=e=>{e.preventDefault();dropped=e.dataTransfer.files[0];toast(dropped.name+' ready')};
+$('#fV').onchange=()=>dropped=null;
+function queue(){const v=list('videos');$('#count').textContent=v.length;$('#queue').innerHTML=v.map(x=>`<div class="card" data-id="${esc(x.id)}"><div class="row">${safeUrl(x.thumb)?`<img class="th" src="${esc(x.thumb)}" alt="">`:'<div class="th"></div>'}<div class="grow"><b>${esc(x.title)}</b><br><span class="pill">${esc(x.ratio)}</span>${String(x.url).startsWith('blob:')?' <span class="pill Pending">local only</span>':''}</div></div><div class="row" style="margin-top:8px"><button class="btn" data-a="copy">Copy startapp Link</button><button class="btn" data-a="edit">Edit</button><a class="btn ok" href="vidoyplayer.html?startapp=${encodeURIComponent(x.id)}">Play</a><button class="btn bad" data-a="del">Delete</button></div></div>`).join('')||'<p class="mu">No videos yet.</p>'}
+$('#queue').onclick=e=>{const a=e.target.dataset.a;if(!a)return;const all=list('videos'),x=all.find(v=>v.id===e.target.closest('[data-id]').dataset.id);
+ if(a==='copy'){const c=cfg();copy(c.botLink?c.botLink.replace(/\?.*$/,'')+'?startapp='+x.id:new URL('vidoyplayer.html?startapp='+x.id,location.href).href)}
+ if(a==='del'&&confirm('Delete this video?')){write(K.videos,all.filter(v=>v!==x));queue();maybeAutoPush()}
+ if(a==='edit'){const m=modal(`<h2>Edit video</h2><input id="eT" value="${esc(x.title)}" placeholder="Title"><input id="eU" value="${esc(x.url)}" placeholder="Video URL"><input id="eI" value="${esc(x.thumb)}" placeholder="Thumbnail URL"><select id="eR">${['Auto','9:16','16:9'].map(r=>`<option ${r===x.ratio?'selected':''}>${r}</option>`).join('')}</select><button class="btn pri full" id="es">Save</button>`);
+  m.querySelector('#es').onclick=()=>{const u=$('#eU').value.trim();if(!safeUrl(u))return toast('Invalid URL');Object.assign(x,{title:$('#eT').value.trim()||x.title,url:u,thumb:safeUrl($('#eI').value),ratio:$('#eR').value});write(K.videos,all);m.remove();queue();maybeAutoPush()}}};
+$$('[data-t]').forEach(b=>b.onclick=()=>{$$('[data-t]').forEach(x=>x.classList.toggle('on',x===b));$$('.pane').forEach(p=>p.classList.toggle('hide',p.id!==b.dataset.t))});
+$$('[data-s]').forEach(b=>b.onclick=()=>{$$('[data-s]').forEach(x=>x.classList.toggle('on',x===b));$$('.sub').forEach(p=>p.classList.toggle('hide',p.id!==b.dataset.s))});
+const BF=[['botToken','Bot Token (this device only)','password'],['channelId','Channel ID'],['webhookUrl','Webhook URL'],['botLink','Mini App link, e.g. https://t.me/YourBot/app'],['apiUrl','Worker / Server URL'],['upiId','UPI ID']];
+function sync(){const c=cfg();$('#sync').innerHTML=BF.map(([k,p,t])=>`<input id="c_${k}" type="${t||'text'}" placeholder="${p}" value="${esc(c[k]??'')}">`).join('')+`<label class="row" style="margin:6px 0"><input type="checkbox" id="c_autoPush" style="width:auto" ${c.autoPush?'checked':''}> Auto-Push videos.json on changes</label>`+ghForm()+`<div class="grid2" style="margin-top:8px"><button class="btn" id="pull">Pull from GitHub</button><button class="btn" id="push">Push to GitHub</button></div><button class="btn pri full" style="margin-top:8px" id="save">Save Config</button>`;
+ $('#sum').textContent=patLabel();
+ $('#save').onclick=()=>{saveAll();toast('Saved')};
+ $('#push').onclick=()=>run(async()=>{saveAll();await ghPush(['videos','config'])});
+ $('#pull').onclick=()=>run(async()=>{saveAll();if(await ghPull(['videos','config'])){sync();queue()}})}
+function saveAll(){ghSave();const c=cfg();BF.forEach(([k])=>c[k]=$('#c_'+k).value.trim());c.autoPush=!!$('#c_autoPush').checked;saveCfg(c);$('#sum').textContent=patLabel()}
+write(K.videos,cleanVideos());
+topbar('VidoyPlayer Studio');sync();queue();
+</script>
+</body>
+</html>
