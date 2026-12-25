@@ -10,13 +10,14 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{background:radial-gradient(600px 400px at 90% -5%,rgba(139,92,246,.22),transparent),radial-gradient(500px 400px at -10% 60%,rgba(16,185,129,.10),transparent),var(--bg);background-attachment:fixed;color:var(--tx);font:14px/1.45 system-ui,Roboto,sans-serif;min-height:100vh;overflow-x:hidden}
 .tg{position:sticky;top:0;z-index:20;height:56px;display:flex;align-items:center;gap:14px;padding:0 14px;background:#11111a;border-bottom:1px solid var(--line)}
-.tg b{flex:1;font-size:16px}.tg button{background:none;border:0;color:var(--tx);font-size:20px;min-width:28px}
+.tg b{flex:1;font-size:16px}.tg button{background:none;border:0;color:var(--tx);font-size:20px;min-width:28px;cursor:pointer}
 .wrap{max-width:520px;margin:auto;padding:14px 14px 80px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px;backdrop-filter:blur(14px)}
 h2{font-size:16px;margin-bottom:8px}.mu{color:var(--mu);font-size:12.5px}
 input,textarea,select{width:100%;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;padding:11px 12px;color:var(--tx);font:inherit;margin:5px 0;outline:0}
 select option{background:#12121b}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:12px;padding:10px 14px;font:600 13px system-ui;cursor:pointer;text-decoration:none;transition:.2s}
+.btn.sm{padding:7px 11px;font-size:12px;border-radius:10px}
 .pri{background:linear-gradient(135deg,var(--vi),var(--in));border-color:transparent;box-shadow:0 8px 24px rgba(99,102,241,.3)}
 .ok{background:rgba(16,185,129,.18);border-color:rgba(16,185,129,.4)}.bad{background:rgba(244,63,94,.15);border-color:rgba(244,63,94,.4)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.grow{flex:1;min-width:0}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.full{width:100%}
@@ -30,17 +31,44 @@ select option{background:#12121b}
 #toast.show{opacity:1}
 #drop{display:block;border:2px dashed #8b5cf688;border-radius:14px;padding:18px;text-align:center;margin-bottom:8px}
 .th{width:58px;height:58px;border-radius:12px;background:linear-gradient(135deg,#8b5cf6,#10b981);object-fit:cover}summary{cursor:pointer}
+.line-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.25);margin-top:6px}
+.line-txt{flex:1;min-width:0;font-size:12px;word-break:break-all}
+.line-title{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
 <div class="wrap">
  <details class="card"><summary><b>Bot &amp; GitHub Sync</b> <span class="pill" id="sum"></span></summary><div id="sync"></div></details>
  <div class="tabs"><button class="btn on" data-t="bulk">Bulk Paste</button><button class="btn" data-t="single">Single Link</button><button class="btn" data-t="file">Upload File</button></div>
- <div class="card pane" id="bulk"><div class="tabs"><button class="btn on" data-s="bL">Video Links</button><button class="btn" data-s="bI">Image Links</button><button class="btn" data-s="bT">Video Titles</button></div>
-  <textarea class="sub" id="bL" rows="7" placeholder="One direct .mp4 URL per line"></textarea><textarea class="sub hide" id="bI" rows="7" placeholder="One thumbnail URL per line (same order)"></textarea><textarea class="sub hide" id="bT" rows="7" placeholder="One title per line (blank = Video N)"></textarea>
-  <div class="grid2"><button class="btn" onclick="demo()">Fill Demo Data</button><button class="btn pri" onclick="bulk()">Save / Import All</button></div></div>
+ <div class="card pane" id="bulk">
+  <div class="tabs"><button class="btn on" data-s="bL">Video Links</button><button class="btn" data-s="bI">Image Links</button><button class="btn" data-s="bT">Video Titles</button></div>
+  <textarea class="sub" id="bL" rows="7" placeholder="One direct .mp4 URL per line"></textarea>
+  <div class="sub hide" id="bIWrap">
+   <textarea id="bI" rows="7" placeholder="One thumbnail URL per line (same order)"></textarea>
+   <div class="row" style="margin-top:6px">
+    <button class="btn sm" type="button" onclick="copyAllImages()">Copy All Images</button>
+    <button class="btn sm" type="button" onclick="clearImages()">Clear Images</button>
+   </div>
+   <div id="imgLines"></div>
+  </div>
+  <textarea class="sub hide" id="bT" rows="7" placeholder="One title per line (blank = Video N)"></textarea>
+  <div class="grid2" style="margin-top:8px"><button class="btn" onclick="demo()">Fill Demo Data</button><button class="btn pri" onclick="bulk()">Save / Import All</button></div>
+ </div>
  <div class="card pane hide" id="single"><input id="sU" placeholder="Video URL"><input id="sI" placeholder="Image / Thumbnail URL"><input id="sT" placeholder="Title (Optional — defaults to Video N)"><select id="sR"><option>Auto</option><option>9:16</option><option>16:9</option></select><button class="btn pri full" onclick="single()">Add Video</button></div>
  <div class="card pane hide" id="file"><label id="drop">Tap or drop a video file<input type="file" id="fV" accept="video/*"></label><p class="mu">Thumbnail (optional)</p><input type="file" id="fI" accept="image/*"><input id="fT" placeholder="Title (optional)"><select id="fR"><option>Auto</option><option>9:16</option><option>16:9</option></select><button class="btn pri full" onclick="upload()">Upload &amp; Add to Queue</button><p class="mu" style="margin-top:8px">⚠ Local preview only: blob URLs are not pushed to GitHub.</p></div>
+
+ <div class="card" id="linksCard">
+  <div class="row" style="justify-content:space-between;margin-bottom:6px">
+   <b>Generated Mini App Links (<span id="linkCount">0</span>)</b>
+   <div class="row">
+    <button class="btn sm pri" type="button" onclick="copyAllLinks()">Copy All Links</button>
+    <button class="btn sm" type="button" onclick="copyLinksWithTitles()">Copy Titles + Links</button>
+   </div>
+  </div>
+  <textarea id="allLinksBox" rows="4" readonly placeholder="Links will appear here after adding videos"></textarea>
+  <div id="linksList"></div>
+ </div>
+
  <h2>Manage Videos Queue (<span id="count">0</span>)</h2><div id="queue"></div>
 </div>
 <script>
@@ -48,11 +76,12 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const K={videos:'vidoy_videos',vip:'vidoy_vip_users',reports:'vidoy_bug_reports',config:'vidoy_config'};
 const FILES={videos:'videos.json',vip:'vip_users.json',reports:'reports.json',config:'config.json'};
+const DEFAULT_BOT_LINK='https://t.me/VidoyPlayerBot/player';
 const mem={};
 function read(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):(k in mem?mem[k]:d)}catch(e){return k in mem?mem[k]:d}}
 function write(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('Storage full / blocked')}}
 const list=n=>{const v=read(K[n],[]);return Array.isArray(v)?v:[]};
-const cfg=()=>{const c=read(K.config,{})||{};c.github=Object.assign({user:'',repo:'',publicRepo:'',branch:'main',pat:'',tokenSetAt:0},c.github);return c};
+const cfg=()=>{const c=Object.assign({botLink:DEFAULT_BOT_LINK},read(K.config,{})||{});c.github=Object.assign({user:'',repo:'',publicRepo:'',branch:'main',pat:'',tokenSetAt:0},c.github);return c};
 const saveCfg=c=>write(K.config,c);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function toast(m){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';document.body.append(t)}t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3200)}
@@ -64,7 +93,8 @@ function topbar(title){document.body.insertAdjacentHTML('afterbegin',`<div class
 function modal(html){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="sheet">${html}</div>`;m.onclick=e=>{if(e.target===m||e.target.dataset.close!==undefined)m.remove()};document.body.append(m);return m}
 function appMenu(){modal(`<h2>VidoyPlayer apps</h2>${[['vidoyplayer.html','Player'],['vidoy-paybot.html','VIP Checkout'],['vidoy-vip-console.html','VIP Console']].map(a=>`<a class="btn full" style="margin:4px 0" href="${a[0]}">${a[1]}</a>`).join('')}<button class="btn full" data-close>Close</button>`)}
 function safeUrl(u){u=String(u||'').trim();return /^(https?:\/\/|blob:)/i.test(u)?u:''}
-async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copied')}catch(e){prompt('Copy this:',t)}}
+async function copy(t,msg='Copied'){if(!t)return toast('Nothing to copy');try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){prompt('Copy this:',t)}}
+function startappLink(id){const raw=(cfg().botLink||DEFAULT_BOT_LINK).trim().replace(/\?.*$/,'').replace(/\/+$/,'');const base=/t\.me\//i.test(raw)?raw:DEFAULT_BOT_LINK;return `${base}?startapp=${encodeURIComponent(id)}`}
 const publicCfg=()=>{const c=Object.assign({},cfg());delete c.botToken;delete c.github;delete c.adminKey;return c};
 const cleanVideos=()=>list('videos').filter(v=>!String(v.url).startsWith('blob:'));
 async function gh(path,opt={},accept='application/vnd.github+json'){const g=cfg().github;return fetch('https://api.github.com'+path,Object.assign({cache:'no-store'},opt,{headers:{Authorization:'Bearer '+g.pat,Accept:accept}}))}
@@ -93,30 +123,48 @@ const isWeb=u=>/^https?:\/\/\S+$/i.test(u);
 function bulk(){const lines=id=>$('#'+id).value.split(/\r?\n/).map(s=>s.trim());
  const links=lines('bL').filter(Boolean),imgs=lines('bI').filter(Boolean),titles=$('#bT').value.replace(/\s+$/,'').split(/\r?\n/).map(s=>s.trim());
  if(!links.length)return toast('Add at least one video link');const bad=links.findIndex(u=>!isWeb(u));if(bad>=0)return toast(`Video link ${bad+1} is not a valid URL`);
- add(links.map((url,i)=>({url,thumb:safeUrl(imgs[i]),title:titles[i]||'',ratio:'Auto'})));['bL','bI','bT'].forEach(i=>$('#'+i).value='')}
-function demo(){$('#bL').value='https://example.com/clip-one.mp4\nhttps://example.com/clip-two.mp4';$('#bI').value='';$('#bT').value='City Lights';toast('Sample links filled')}
+ add(links.map((url,i)=>({url,thumb:safeUrl(imgs[i]),title:titles[i]||'',ratio:'Auto'})));['bL','bI','bT'].forEach(i=>$('#'+i).value='');renderImageLines()}
+function demo(){$('#bL').value='https://example.com/clip-one.mp4\nhttps://example.com/clip-two.mp4';$('#bI').value='https://example.com/thumb-one.jpg\nhttps://example.com/thumb-two.jpg';$('#bT').value='City Lights\nNight Drive';renderImageLines();toast('Sample links filled')}
 function single(){const url=$('#sU').value.trim();if(!isWeb(url))return toast('Enter a valid video URL');add([{url,thumb:safeUrl($('#sI').value),title:$('#sT').value.trim(),ratio:$('#sR').value}]);['sU','sI','sT'].forEach(i=>$('#'+i).value='')}
 let dropped=null;
 function upload(){const f=dropped||$('#fV').files[0];if(!f||!f.type.startsWith('video/'))return toast('Choose a video file');const t=$('#fI').files[0];add([{url:URL.createObjectURL(f),thumb:t?URL.createObjectURL(t):'',title:$('#fT').value.trim(),ratio:$('#fR').value}]);dropped=null;$('#fV').value=$('#fI').value=$('#fT').value=''}
 const drop=$('#drop');drop.ondragover=e=>e.preventDefault();drop.ondrop=e=>{e.preventDefault();dropped=e.dataTransfer.files[0];toast(dropped.name+' ready')};
 $('#fV').onchange=()=>dropped=null;
-function queue(){const v=list('videos');$('#count').textContent=v.length;$('#queue').innerHTML=v.map(x=>`<div class="card" data-id="${esc(x.id)}"><div class="row">${safeUrl(x.thumb)?`<img class="th" src="${esc(x.thumb)}" alt="">`:'<div class="th"></div>'}<div class="grow"><b>${esc(x.title)}</b><br><span class="pill">${esc(x.ratio)}</span>${String(x.url).startsWith('blob:')?' <span class="pill Pending">local only</span>':''}</div></div><div class="row" style="margin-top:8px"><button class="btn" data-a="copy">Copy startapp Link</button><button class="btn" data-a="edit">Edit</button><a class="btn ok" href="vidoyplayer.html?startapp=${encodeURIComponent(x.id)}">Play</a><button class="btn bad" data-a="del">Delete</button></div></div>`).join('')||'<p class="mu">No videos yet.</p>'}
+
+function getImageLines(){return $('#bI').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean)}
+function copyAllImages(){const imgs=getImageLines();copy(imgs.join('\n'),`Copied ${imgs.length} image link(s)`)}
+function clearImages(){$('#bI').value='';renderImageLines()}
+function renderImageLines(){const imgs=getImageLines();$('#imgLines').innerHTML=imgs.map((u,i)=>`<div class="line-item"><div class="line-txt">${i+1}. ${esc(u)}</div><button class="btn sm" type="button" data-copy-img="${esc(u)}">Copy</button></div>`).join('')}
+$('#imgLines').onclick=e=>{const u=e.target.dataset.copyImg;if(u)copy(u,'Image link copied')}
+$('#bI').addEventListener('input',renderImageLines);
+
+function renderGeneratedLinks(videos){
+ const rows=videos.map((v,i)=>({title:v.title||`Video ${i+1}`,link:startappLink(v.id)}));
+ $('#linkCount').textContent=rows.length;
+ $('#allLinksBox').value=rows.map(r=>r.link).join('\n');
+ $('#linksList').innerHTML=rows.map((r,i)=>`<div class="line-item"><div class="line-txt"><div class="line-title">${i+1}. ${esc(r.title)}</div><div>${esc(r.link)}</div></div><button class="btn sm" type="button" data-copy-link="${esc(r.link)}">Copy</button></div>`).join('');
+}
+$('#linksList').onclick=e=>{const u=e.target.dataset.copyLink;if(u)copy(u,'Mini App link copied')}
+function copyAllLinks(){const v=list('videos');copy(v.map(x=>startappLink(x.id)).join('\n'),`Copied ${v.length} link(s)`)}
+function copyLinksWithTitles(){const v=list('videos');copy(v.map((x,i)=>`${x.title||`Video ${i+1}`}\n${startappLink(x.id)}`).join('\n\n'),`Copied ${v.length} item(s)`)}
+
+function queue(){const v=list('videos');$('#count').textContent=v.length;renderGeneratedLinks(v);$('#queue').innerHTML=v.map(x=>`<div class="card" data-id="${esc(x.id)}"><div class="row">${safeUrl(x.thumb)?`<img class="th" src="${esc(x.thumb)}" alt="">`:'<div class="th"></div>'}<div class="grow"><b>${esc(x.title)}</b><br><span class="pill">${esc(x.ratio)}</span>${String(x.url).startsWith('blob:')?' <span class="pill Pending">local only</span>':''}</div></div><div class="row" style="margin-top:8px"><button class="btn" data-a="copy">Copy startapp Link</button><button class="btn" data-a="edit">Edit</button><a class="btn ok" href="vidoyplayer.html?startapp=${encodeURIComponent(x.id)}">Play</a><button class="btn bad" data-a="del">Delete</button></div></div>`).join('')||'<p class="mu">No videos yet.</p>'}
 $('#queue').onclick=e=>{const a=e.target.dataset.a;if(!a)return;const all=list('videos'),x=all.find(v=>v.id===e.target.closest('[data-id]').dataset.id);
- if(a==='copy'){const c=cfg();copy(c.botLink?c.botLink.replace(/\?.*$/,'')+'?startapp='+x.id:new URL('vidoyplayer.html?startapp='+x.id,location.href).href)}
+ if(a==='copy'){copy(startappLink(x.id),'Mini App link copied')}
  if(a==='del'&&confirm('Delete this video?')){write(K.videos,all.filter(v=>v!==x));queue();maybeAutoPush()}
  if(a==='edit'){const m=modal(`<h2>Edit video</h2><input id="eT" value="${esc(x.title)}" placeholder="Title"><input id="eU" value="${esc(x.url)}" placeholder="Video URL"><input id="eI" value="${esc(x.thumb)}" placeholder="Thumbnail URL"><select id="eR">${['Auto','9:16','16:9'].map(r=>`<option ${r===x.ratio?'selected':''}>${r}</option>`).join('')}</select><button class="btn pri full" id="es">Save</button>`);
   m.querySelector('#es').onclick=()=>{const u=$('#eU').value.trim();if(!safeUrl(u))return toast('Invalid URL');Object.assign(x,{title:$('#eT').value.trim()||x.title,url:u,thumb:safeUrl($('#eI').value),ratio:$('#eR').value});write(K.videos,all);m.remove();queue();maybeAutoPush()}}};
 $$('[data-t]').forEach(b=>b.onclick=()=>{$$('[data-t]').forEach(x=>x.classList.toggle('on',x===b));$$('.pane').forEach(p=>p.classList.toggle('hide',p.id!==b.dataset.t))});
-$$('[data-s]').forEach(b=>b.onclick=()=>{$$('[data-s]').forEach(x=>x.classList.toggle('on',x===b));$$('.sub').forEach(p=>p.classList.toggle('hide',p.id!==b.dataset.s))});
-const BF=[['botToken','Bot Token (this device only)','password'],['channelId','Channel ID'],['webhookUrl','Webhook URL'],['botLink','Mini App link, e.g. https://t.me/YourBot/app'],['apiUrl','Worker / Server URL'],['upiId','UPI ID']];
+$$('[data-s]').forEach(b=>b.onclick=()=>{$$('[data-s]').forEach(x=>x.classList.toggle('on',x===b));$$('.sub').forEach(p=>p.classList.toggle('hide',p.dataset.id!==b.dataset.s&&!(p.id==='bIWrap'&&b.dataset.s==='bI')))});
+const BF=[['botToken','Bot Token (this device only)','password'],['channelId','Channel ID'],['webhookUrl','Webhook URL'],['botLink','Mini App link, e.g. https://t.me/VidoyPlayerBot/player'],['apiUrl','Worker / Server URL'],['upiId','UPI ID']];
 function sync(){const c=cfg();$('#sync').innerHTML=BF.map(([k,p,t])=>`<input id="c_${k}" type="${t||'text'}" placeholder="${p}" value="${esc(c[k]??'')}">`).join('')+`<label class="row" style="margin:6px 0"><input type="checkbox" id="c_autoPush" style="width:auto" ${c.autoPush?'checked':''}> Auto-Push videos.json on changes</label>`+ghForm()+`<div class="grid2" style="margin-top:8px"><button class="btn" id="pull">Pull from GitHub</button><button class="btn" id="push">Push to GitHub</button></div><button class="btn pri full" style="margin-top:8px" id="save">Save Config</button>`;
  $('#sum').textContent=patLabel();
- $('#save').onclick=()=>{saveAll();toast('Saved')};
+ $('#save').onclick=()=>{saveAll();queue();toast('Saved')};
  $('#push').onclick=()=>run(async()=>{saveAll();await ghPush(['videos','config'])});
  $('#pull').onclick=()=>run(async()=>{saveAll();if(await ghPull(['videos','config'])){sync();queue()}})}
-function saveAll(){ghSave();const c=cfg();BF.forEach(([k])=>c[k]=$('#c_'+k).value.trim());c.autoPush=!!$('#c_autoPush').checked;saveCfg(c);$('#sum').textContent=patLabel()}
+function saveAll(){ghSave();const c=cfg();BF.forEach(([k])=>c[k]=$('#c_'+k).value.trim()||(k==='botLink'?DEFAULT_BOT_LINK:''));c.autoPush=!!$('#c_autoPush').checked;saveCfg(c);$('#sum').textContent=patLabel()}
 write(K.videos,cleanVideos());
-topbar('VidoyPlayer Studio');sync();queue();
+topbar('VidoyPlayer Studio');sync();renderImageLines();queue();
 </script>
 </body>
 </html>
