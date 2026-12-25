@@ -1,1 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07070c">
+<title>VidoyPlayer</title>
+<style>
+:root{--bg:#07070c;--card:rgba(255,255,255,.045);--line:rgba(255,255,255,.10);--tx:#f2f2f8;--mu:#9a9ab0;--vi:#8b5cf6;--in:#6366f1;--em:#10b981;--red:#f43f5e;--am:#f59e0b}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(650px 420px at 90% -5%,rgba(139,92,246,.24),transparent),radial-gradient(500px 400px at -10% 60%,rgba(16,185,129,.11),transparent),var(--bg);background-attachment:fixed;color:var(--tx);font:14px/1.45 system-ui,-apple-system,Roboto,sans-serif;min-height:100vh;overflow-x:hidden}
+.tg{position:sticky;top:0;z-index:20;height:56px;display:flex;align-items:center;gap:14px;padding:0 14px;background:#11111a;border-bottom:1px solid var(--line)}
+.tg b{flex:1;font-size:16px;letter-spacing:-.2px}.tg button{background:none;border:0;color:var(--tx);font-size:20px;min-width:28px;cursor:pointer}
+.wrap{max-width:520px;margin:auto;padding:14px 14px 80px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+h1{font-size:26px;letter-spacing:-.5px}h2{font-size:16px;margin-bottom:8px}.mu{color:var(--mu);font-size:12.5px}
+input,textarea,select{width:100%;background:rgba(0,0,0,.38);border:1px solid var(--line);border-radius:12px;padding:11px 12px;color:var(--tx);font:inherit;margin:5px 0;outline:0}
+input:focus,textarea:focus,select:focus{border-color:var(--vi);box-shadow:0 0 0 3px rgba(139,92,246,.2)}
+select option{background:#12121b}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--tx);border-radius:14px;padding:12px 14px;font:600 13.5px system-ui;cursor:pointer;text-decoration:none;transition:transform .15s,background .2s,box-shadow .2s}
+.btn:active{transform:scale(.96)}
+.pri{background:linear-gradient(135deg,var(--vi),var(--in));border-color:rgba(255,255,255,.16);box-shadow:0 8px 24px rgba(99,102,241,.35)}
+.ok{background:rgba(16,185,129,.18);border-color:rgba(16,185,129,.4)}
+.bad{background:rgba(244,63,94,.16);border-color:rgba(244,63,94,.42);color:#fecdd3}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.grow{flex:1;min-width:0}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.full{width:100%}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:5px;border-radius:99px;padding:5px 12px;font-size:11.5px;font-weight:700;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);color:var(--tx);cursor:pointer}
+.pill.Active,.pill.Resolved{color:#6ee7b7;border-color:#10b98166}.pill.Pending,.pill.Open{color:#fcd34d;border-color:#f59e0b66}.pill.Revoked{color:#fda4af;border-color:#f43f5e66}
+.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs .btn{flex:1;padding:9px 6px}.tabs .on{background:linear-gradient(135deg,var(--vi),var(--in))}
+.hide{display:none!important}
+.modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.78);display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:520px;max-height:88vh;overflow:auto;background:#101019;border:1px solid var(--line);border-radius:24px 24px 0 0;padding:18px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99;background:#1c1c2a;border:1px solid rgba(255,255,255,.14);padding:10px 18px;border-radius:14px;font-size:13px;width:max-content;max-width:90vw;opacity:0;pointer-events:none;transition:.25s;box-shadow:0 10px 28px rgba(0,0,0,.45)}
+#toast.show{opacity:1}
+.spin{width:30px;height:30px;margin:0 auto 8px;border:3px solid var(--line);border-top-color:var(--vi);border-radius:50%;animation:s .7s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+#logo{display:inline-block;filter:drop-shadow(0 0 28px rgba(139,92,246,.7));cursor:pointer;user-select:none}
 
+/* ===== VIP Top Bar above Video Frame ===== */
+.vip-top-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:linear-gradient(135deg,rgba(139,92,246,.32),rgba(245,158,11,.22));border-bottom:1px solid rgba(255,255,255,.12);cursor:pointer}
+.vip-top-bar:active{opacity:.85}
+.vip-top-txt{font-size:12.5px;font-weight:700;color:#fff;display:flex;align-items:center;gap:6px}
+.vip-top-btn{padding:6px 12px;border-radius:99px;background:linear-gradient(135deg,#f59e0b,#f97316);color:#111;font-size:11.5px;font-weight:800;white-space:nowrap;border:0;cursor:pointer}
+
+/* ===== Modern Video Stage & Controls (No Cropping, No Blur) ===== */
+#stage{position:relative;background:#000;width:100%;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+#stage.v{height:calc(100vh - 116px);min-height:420px;max-height:86dvh}
+#stage.h{width:100%;height:auto;aspect-ratio:16/9;max-height:70dvh}
+#stage canvas,#stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:transform .25s ease}
+#stage.cover canvas,#stage.cover video{object-fit:cover}
+#stage.rot{min-height:0;max-height:none;position:fixed;z-index:50;top:50%;left:50%;transform:translate(-50%,-50%) rotate(90deg);border-radius:0}
+
+.top-bar-overlay{position:absolute;top:0;left:0;right:0;z-index:4;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:linear-gradient(180deg,rgba(0,0,0,.72),transparent);pointer-events:none}
+.top-bar-overlay>*{pointer-events:auto}
+.glass-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:99px;border:1px solid rgba(255,255,255,.22);background:rgba(15,15,24,.82);color:#fff;font:600 12.5px system-ui;cursor:pointer;transition:transform .15s,background .2s}
+.glass-pill:active{transform:scale(.94);background:rgba(139,92,246,.55)}
+
+#big{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:70px;height:70px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:rgba(15,15,24,.78);color:#fff;font-size:26px;z-index:3;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 12px 34px rgba(0,0,0,.55);transition:opacity .25s,transform .15s}
+#big:active{transform:translate(-50%,-50%) scale(.92)}
+#stage.playing.advance #big,#stage.playing #big{opacity:0;pointer-events:none}
+.h #big{width:56px;height:56px;font-size:22px}
+
+#cue{position:absolute;bottom:98px;left:50%;transform:translateX(-50%);white-space:nowrap;z-index:2;background:rgba(15,15,24,.82);border:1px solid rgba(255,255,255,.18);padding:5px 12px;border-radius:99px;font-size:11.5px;color:#e5e5f5;pointer-events:none}
+.h #cue,#stage.rot #cue{display:none}
+
+#bar{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:18px 12px 12px;background:linear-gradient(180deg,transparent 0%,rgba(8,8,14,.86) 35%,rgba(8,8,14,.98) 100%);border-top:1px solid rgba(255,255,255,.06);font-size:12px}
+#seek{width:100%;height:6px;margin:0 0 10px;padding:0;border:0;background:rgba(255,255,255,.22);border-radius:99px;accent-color:var(--vi);cursor:pointer;filter:drop-shadow(0 0 8px rgba(139,92,246,.55))}
+
+.ctrl-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:nowrap}
+.ctrl-left,.ctrl-right{display:flex;align-items:center;gap:6px;min-width:0}
+.simple .ctrl-left{flex:1}
+.simple .ctrl-right{gap:8px}
+.ctrl-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:36px;min-width:36px;padding:0 10px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.10);color:#fff;font:600 12.5px system-ui;cursor:pointer;white-space:nowrap;transition:transform .12s,background .15s}
+.ctrl-btn:active{transform:scale(.93)}
+#time{font-variant-numeric:tabular-nums;font-size:12px;font-weight:600;color:#e8e8f5;white-space:nowrap}
+
+#rotBtn{min-height:38px;padding:0 13px;border-radius:12px;border:1px solid rgba(255,255,255,.28);background:linear-gradient(135deg,var(--vi),var(--in));color:#fff;font:700 12.5px system-ui;box-shadow:0 6px 18px rgba(99,102,241,.45);display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap;transition:transform .15s}
+#rotBtn:active{transform:scale(.93)}
+#rotBtn svg{width:16px;height:16px;flex-shrink:0}
+
+#speeds{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1);justify-content:center}
+.simple #seek,.simple #bar .adv,.simple~.wrap .adv,.simple #speeds{display:none}
+.v-title-card{padding:14px;margin-bottom:12px}
+#upnext .card{cursor:pointer;transition:border-color .15s,background .15s}
+#upnext .card:active{background:rgba(139,92,246,.14);border-color:rgba(139,92,246,.4)}
+</style>
+</head>
+<body>
+<div class="wrap" id="home">
+ <div class="card row" id="promo"></div>
+ <div style="text-align:center;padding:22px 0">
+  <div id="logo" role="button" aria-label="VidoyPlayer logo"><svg width="88" height="88" viewBox="0 0 88 88"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#a78bfa"/><stop offset="1" stop-color="#4f46e5"/></linearGradient></defs><rect width="88" height="88" rx="28" fill="url(#g)"/><path d="M35 27l28 17-28 17z" fill="#fff"/></svg></div>
+  <h1>VidoyPlayer</h1><p class="mu">Paste a secure media link or start code to watch</p>
+  <button class="pill" id="adfree" style="margin-top:10px" onclick="goVIP()">★ Go Ad-Free</button>
+ </div>
+ <div class="card"><input id="link" placeholder="Paste video link, startapp=... or telegram.start.code"><button class="btn pri full" onclick="lookup($('#link').value)">▶ Play</button>
+  <div class="row" style="margin-top:10px"><button class="pill" onclick="open_('demo916')">Demo 9:16</button><button class="pill" onclick="open_('demo169')">Demo 16:9</button></div></div>
+ <div class="card hide" id="fetching" style="text-align:center"><div class="spin"></div><p>Fetching media...</p></div>
+ <div class="card"><h2>⚡ Ultra Fast Stream</h2><p class="mu">Starts quickly on mobile data.</p></div>
+ <div class="card"><h2>🔒 Secure &amp; Private</h2><p class="mu">No account or password needed to watch.</p></div>
+ <div class="card"><h2>💎 Full HD Quality</h2><p class="mu">Plays up to the source file's resolution.</p></div>
+ <p class="mu" id="foot" style="text-align:center;padding:16px;letter-spacing:2px">POWERED BY VIDOY ENGINE</p>
+</div>
+<div id="player" class="hide">
+ <div id="vipTop" class="vip-top-bar" onclick="goVIP()">
+  <span class="vip-top-txt">⭐ Go VIP — Ad-Free HD &amp; Fast Download</span>
+  <button type="button" class="vip-top-btn">Get VIP →</button>
+ </div>
+ <div id="stage"><canvas id="cv"></canvas><video id="vd" playsinline preload="metadata"></video>
+  <div class="top-bar-overlay">
+   <button class="glass-pill" onclick="goHome()">← Home</button>
+   <button class="glass-pill" id="fit" onclick="toggleFit()">Cover</button>
+  </div>
+  <button id="big" onclick="toggle()" aria-label="Play or pause">▶</button>
+  <div id="cue">↓ Scroll for Next &amp; Actions</div>
+  <div id="bar">
+   <input type="range" id="seek" min="0" max="1000" value="0">
+   <div class="ctrl-row">
+    <div class="ctrl-left">
+     <button class="ctrl-btn adv" id="pp" onclick="toggle()">▶</button>
+     <span id="time">0:00 / 0:00</span>
+    </div>
+    <div class="ctrl-right">
+     <button class="ctrl-btn" id="mute" onclick="toggleMute()" aria-label="Mute">🔊</button>
+     <button class="ctrl-btn adv" onclick="$('#speeds').classList.toggle('hide')" id="spd">1x</button>
+     <button class="ctrl-btn adv" onclick="pip()" aria-label="Picture in picture">⧉</button>
+     <button id="rotBtn" onclick="rotate()" aria-label="Rotate video">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
+      <span id="rotTxt">Rotate</span>
+     </button>
+    </div>
+   </div>
+   <div id="speeds" class="row hide"></div>
+  </div>
+ </div>
+ <div class="wrap">
+  <div class="card v-title-card">
+   <span class="pill adv" style="margin-bottom:8px">Audio: English</span>
+   <h2 id="vtitle" style="margin:2px 0 12px;font-size:17px;line-height:1.35"></h2>
+   <div class="grid2">
+    <button class="btn pri" onclick="download()">⬇ Fast Download</button>
+    <button class="btn" onclick="next()">⏭ New Video</button>
+    <button class="btn" id="mS" onclick="setMode('simple')">Simple Player</button>
+    <button class="btn" id="mA" onclick="setMode('advance')">Advance Player</button>
+   </div>
+   <button class="btn bad full" style="margin-top:10px" onclick="report()">⚑ Report Issue</button>
+  </div>
+  <h2 style="margin-top:16px">Up Next</h2>
+  <div id="upnext"></div>
+ </div>
+</div>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const K={videos:'vidoy_videos',vip:'vidoy_vip_users',reports:'vidoy_bug_reports',config:'vidoy_config'};
+const FILES={videos:'videos.json',vip:'vip_users.json',reports:'reports.json',config:'config.json'};
+const mem={};
+function read(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):(k in mem?mem[k]:d)}catch(e){return k in mem?mem[k]:d}}
+function write(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('Storage full / blocked')}}
+const list=n=>{const v=read(K[n],[]);return Array.isArray(v)?v:[]};
+const cfg=()=>{const c=read(K.config,{})||{};c.github=Object.assign({user:'',repo:'',publicRepo:'',branch:'main',pat:'',tokenSetAt:0},c.github);return c};
+const saveCfg=c=>write(K.config,c);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function toast(m){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';document.body.append(t)}t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3200)}
+window.addEventListener('error',e=>{toast('Player error: '+(e.message||'reload'))});
+let TG=null,inTG=false;
+function initTG(){TG=window.Telegram&&Telegram.WebApp||null;inTG=!!(TG&&TG.initData);if(TG){try{TG.ready();TG.expand()}catch(e){}}}
+function loadScript(src,attrs){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;Object.entries(attrs||{}).forEach(([k,v])=>s.setAttribute(k,v));s.onload=ok;s.onerror=no;document.head.append(s)})}
+const tgReady=loadScript('https://telegram.org/js/telegram-web-app.js').then(initTG,()=>{});
+function me(){const u=TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user;if(u)return{id:String(u.id),name:[u.first_name,u.last_name].filter(Boolean).join(' '),username:u.username||''};let g=read('vidoy_uid','');if(!g){g='web-'+uid();write('vidoy_uid',g)}return{id:g,name:'Guest',username:''}}
+const isActive=v=>v.status==='Active'&&(!v.expiresAt||v.expiresAt>Date.now());
+const isCurrentUserAdFree=()=>{const m=me();return list('vip').some(v=>v.userId===m.id&&isActive(v))};
+function closeApp(){if(inTG)TG.close();else if(history.length>1)history.back();else toast('Website mode: close the tab')}
+function topbar(title){document.body.insertAdjacentHTML('afterbegin',`<div class="tg"><button onclick="closeApp()" aria-label="Close">✕</button><b>${title}</b><button onclick="scrollTo({top:0,behavior:'smooth'})">⌄</button><button onclick="appMenu()">⋮</button></div>`)}
+function modal(html){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="sheet">${html}</div>`;m.onclick=e=>{if(e.target===m||e.target.dataset.close!==undefined)m.remove()};document.body.append(m);return m}
+function appMenu(){modal(`<h2>VidoyPlayer apps</h2>${[['vidoyplayer.html','Player'],['vidoy-paybot.html','VIP Checkout']].map(a=>`<a class="btn full" style="margin:4px 0" href="${a[0]}">${a[1]}</a>`).join('')}<button class="btn full" data-close>Close</button>`)}
+function safeUrl(u){u=String(u||'').trim();return /^(https?:\/\/|blob:)/i.test(u)?u:''}
+async function hydrate(){for(const n of['videos','config']){try{const r=await fetch(FILES[n]+'?t='+Date.now());if(!r.ok)continue;const d=await r.json();
+ if(n==='videos'){const arr=Array.isArray(d)?d:(Array.isArray(d&&d.videos)?d.videos:null);if(arr&&arr.length)write(K.videos,arr)}
+ if(n==='config'){const c=cfg();if(!c.github.pat)saveCfg(Object.assign(c,d,{github:c.github}))}}catch(e){}}}
+async function api(path,body){const c=cfg();if(!c.apiUrl)return null;const r=await fetch(c.apiUrl.replace(/\/$/,'')+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({initData:TG&&TG.initData||'',user:me()},body))});if(!r.ok)throw Error('Server '+r.status);return r.json()}
+const daysLeft=()=>{const t=cfg().github.tokenSetAt;return t?Math.ceil((t+90*864e5-Date.now())/864e5):null};
+const patLabel=()=>{const d=daysLeft();return d===null?'No token saved':d>0?`PAT: ${d} days left of 90`:'PAT expired: regenerate'};
+const PAT_URL='https://github.com/settings/personal-access-tokens';
+function ghForm(){const g=cfg().github,f=(k,p,t='text')=>`<input id="gh_${k}" type="${t}" placeholder="${p}" value="${esc(g[k])}" autocomplete="off">`;
+ return `${f('user','GitHub username')}${f('repo','Private data repo (vidoy-data)')}${f('publicRepo','Public site repo (vidoy-app)')}${f('branch','Branch')}<div class="row"><div class="grow">${f('pat','Fine-grained PAT','password')}</div><button class="btn" onclick="const i=$('#gh_pat');i.type=i.type==='password'?'text':'password'">Show</button></div><div class="row"><span class="pill" id="patDays">${patLabel()}</span><a class="btn" href="${PAT_URL}" target="_blank" rel="noopener">Refresh / Regenerate Token</a></div>`}
+function ghSave(reset){const c=cfg(),o=c.github.pat;['user','repo','publicRepo','branch','pat'].forEach(k=>c.github[k]=$('#gh_'+k).value.trim());if(reset||c.github.pat!==o)c.github.tokenSetAt=c.github.pat?Date.now():0;saveCfg(c);if($('#patDays'))$('#patDays').textContent=patLabel()}
+const DEMOS=[{id:'demo916',title:'Neon Rain (Demo 9:16)',url:'',thumb:'',ratio:'9:16'},{id:'demo169',title:'Aurora Drive (Demo 16:9)',url:'',thumb:'',ratio:'16:9'}];
+const vd=$('#vd'),cv=$('#cv'),ctx=cv.getContext('2d'),stage=$('#stage');
+let cur=null,fake=false,F={t:0,d:30,paused:true,rate:1},muted=false,last=0,mode=read('vidoy_mode','simple');
+const all=()=>{const v=list('videos');return v.concat(DEMOS.filter(d=>!v.some(x=>x.id===d.id)))};
+function renderVIP(){const a=isCurrentUserAdFree();$('#promo').innerHTML=a?'<span class="pill Active">✓ Ad-Free Active</span>':'<b class="grow">PRE-NEW YEAR SALE! 50% OFF VIP</b><button class="btn pri" onclick="goVIP()">Get VIP →</button>';$('#adfree').classList.toggle('hide',a);if($('#vipTop'))$('#vipTop').classList.toggle('hide',a)}
+function goVIP(plan='m3'){location.href='vidoy-paybot.html?plan='+plan}
+function parse(s){s=String(s||'').trim();if(!s)return null;
+ try{const u=new URL(s),id=u.searchParams.get('startapp')||u.searchParams.get('tapp')||u.searchParams.get('tgWebAppStartParam');if(id)return{id,altId:id.split('_').pop()};
+  if(/\.(mp4|webm|m4v)$/i.test(u.pathname)&&safeUrl(s))return{video:{id:'direct',title:decodeURIComponent(u.pathname.split('/').pop()),url:s,ratio:'Auto'}};
+  s=u.pathname.split('/').filter(Boolean).pop()||''}catch(e){const m=s.match(/(?:startapp|tapp)=([A-Za-z0-9_-]+)/);if(m)s=m[1]}
+ const clean=s.replace(/^telegram\.start\.code[:=\s-]*/i,'').trim();
+ return{id:clean,altId:clean.split('_').pop()}}
+function lookup(s){const p=parse(s);if(!p)return toast('Paste a link or code first');const v=p.video||all().find(x=>String(x.id)===p.id||String(x.startapp||'')===p.id||(p.altId&&String(x.id)===p.altId));if(!v)return toast('Video not found; playing demo preview');open_(v)}
+function open_(v){if(typeof v==='string')v=all().find(x=>x.id===v);if(!v)return toast('Video not found');$('#fetching').classList.remove('hide');$('#fetching').scrollIntoView({block:'center'});setTimeout(()=>show(v),600)}
+function show(v){unrotate();cur=v;$('#fetching').classList.add('hide');$('#home').classList.add('hide');$('#player').classList.remove('hide');renderVIP();
+ $('#vtitle').textContent=v.title;setRatio(v.ratio==='16:9'?'h':'v');F={t:0,d:30,paused:true,rate:1};vd.pause();
+ const url=safeUrl(v.url||v.src||v.stream);fake=!url;vd.classList.toggle('hide',fake);cv.classList.toggle('hide',!fake);
+ if(url){vd.src=url;vd.muted=muted;vd.poster=safeUrl(v.thumb)}else vd.removeAttribute('src');
+ speed(1);$('#upnext').innerHTML=all().filter(x=>x.id!==v.id).slice(0,12).map(x=>`<div class="card row" data-id="${esc(x.id)}"><span style="font-size:18px;color:var(--vi)">▶</span><span class="grow" style="font-weight:600">${esc(x.title)}</span><span class="pill">${esc(x.ratio||'Auto')}</span></div>`).join('')||'<p class="mu">No more videos</p>';
+ scrollTo(0,0)}
+$('#upnext').onclick=e=>{const c=e.target.closest('[data-id]');if(c)show(all().find(x=>x.id===c.dataset.id))};
+function setRatio(r){stage.classList.remove('v','h');stage.classList.add(r);$('#fit').classList.toggle('hide',r==='h')}
+vd.onloadedmetadata=()=>{if(cur&&cur.ratio==='Auto')setRatio(vd.videoWidth>vd.videoHeight?'h':'v')};
+vd.onerror=()=>{if(!vd.getAttribute('src'))return;fake=true;vd.classList.add('hide');cv.classList.remove('hide');toast('Video could not load. Showing preview')};
+vd.onclick=cv.onclick=()=>toggle();
+function goHome(){unrotate();vd.pause();F.paused=true;cur=null;$('#player').classList.add('hide');$('#home').classList.remove('hide');renderVIP()}
+const paused=()=>fake?F.paused:vd.paused;
+function toggle(){if(fake){F.paused=!F.paused}else vd.paused?vd.play().catch(()=>toast('Tap play again')):vd.pause()}
+function toggleMute(){muted=!muted;vd.muted=muted;$('#mute').textContent=muted?'🔇':'🔊'}
+$('#seek').oninput=e=>{const x=e.target.value/1000;if(fake)F.t=x*F.d;else if(vd.duration)vd.currentTime=x*vd.duration};
+$('#speeds').innerHTML=[.5,.75,1,1.25,1.5,2].map(r=>`<button class="pill" onclick="speed(${r})">${r}x</button>`).join('');
+function speed(r){F.rate=r;vd.defaultPlaybackRate=vd.playbackRate=r;$('#spd').textContent=r+'x';$('#speeds').classList.add('hide')}
+async function pip(){try{if(fake)throw 0;await vd.requestPictureInPicture()}catch(e){toast('PiP is not available here')}}
+function toggleFit(){const c=stage.classList.toggle('cover');$('#fit').textContent=c?'Contain':'Cover'}
+function size(){if(!stage.classList.contains('rot'))return;const vw=window.visualViewport?window.visualViewport.width:innerWidth;const vh=window.visualViewport?window.visualViewport.height:innerHeight;stage.style.width=vh+'px';stage.style.height=vw+'px'}
+function unrotate(){stage.classList.remove('rot');stage.style.width=stage.style.height='';document.body.style.overflow='';if($('#rotTxt'))$('#rotTxt').textContent='Rotate';try{TG&&TG.enableVerticalSwipes&&TG.enableVerticalSwipes()}catch(e){}}
+function rotate(){if(stage.classList.contains('rot'))return unrotate();stage.classList.add('rot');document.body.style.overflow='hidden';if($('#rotTxt'))$('#rotTxt').textContent='Exit';size();try{TG&&TG.disableVerticalSwipes&&TG.disableVerticalSwipes()}catch(e){}}
+addEventListener('resize',size);
+function setMode(m){mode=m;write('vidoy_mode',m);stage.classList.remove('simple','advance');stage.classList.add(m);$('#mS').classList.toggle('pri',m==='simple');$('#mA').classList.toggle('pri',m==='advance')}
+const mmss=s=>isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'0:00';
+function frame(ts){const dt=Math.min((ts-last)/1000,.1)||0;last=ts;
+ if(cur){if(fake&&!F.paused)F.t=(F.t+dt*F.rate)%F.d;
+  const t=fake?F.t:vd.currentTime,d=fake?F.d:vd.duration||0,p=paused();
+  $('#time').textContent=mmss(t)+' / '+mmss(d);$('#seek').value=d?t/d*1000:0;
+  const ic=p?'▶':'❚❚';if($('#big').textContent!==ic){$('#big').textContent=$('#pp').textContent=ic}stage.classList.toggle('playing',!p);
+  if(fake){const tall=stage.classList.contains('v'),w=tall?360:640,h=tall?640:360;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+   ctx.fillStyle='#0b0820';ctx.fillRect(0,0,w,h);
+   for(let i=0;i<6;i++){const x=w/2+Math.sin(F.t*.6+i*2)*w*.4,y=h/2+Math.cos(F.t*.4+i)*h*.4,g=ctx.createRadialGradient(x,y,0,x,y,190);g.addColorStop(0,`hsla(${240+i*28},85%,60%,.55)`);g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.fillRect(0,0,w,h)}
+   ctx.fillStyle='#fff';ctx.font='600 20px system-ui';ctx.textAlign='center';ctx.fillText('VIDOY PREVIEW',w/2,h*.3)}}
+ requestAnimationFrame(frame)}
+let adLast=0;
+async function showAd(){const c=cfg();if(isCurrentUserAdFree()||c.github.pat||Date.now()-adLast<(c.adCooldown??60)*1000)return;adLast=Date.now();
+ const limit=p=>Promise.race([p,new Promise((_,n)=>setTimeout(n,8000))]);
+ if(c.adsgramBlockId){try{if(!window.Adsgram)await limit(loadScript('https://sad.adsgram.ai/js/sad.min.js'));await Adsgram.init({blockId:String(c.adsgramBlockId)}).show();return}catch(e){}}
+ if(/^\d+$/.test(c.monetagZoneId||'')){try{const fn='show_'+c.monetagZoneId;if(!window[fn])await limit(loadScript('https://libtl.com/sdk.js',{'data-zone':c.monetagZoneId,'data-sdk':fn}));await window[fn]()}catch(e){}}}
+async function download(){const v=cur,u=safeUrl(v&&(v.url||v.src||v.stream));if(!u)return toast('Demo preview has no file to download');await showAd();
+ if(inTG&&!u.startsWith('blob:'))return TG.openLink(u);const a=document.createElement('a');a.href=u;a.download=v.title+'.mp4';a.target='_blank';a.rel='noopener';document.body.append(a);a.click();a.remove()}
+async function next(){vd.pause();F.paused=true;await showAd();const a=all(),i=a.findIndex(x=>x.id===cur.id);show(a[(i+1)%a.length])}
+const ISSUES={Playback:['Video not loading','Keeps buffering','No sound','Audio out of sync','Black screen','Wrong aspect ratio'],'File/Safety':['Copyright violation','Illegal or harmful content','Sexual content / minor safety','Violent content','Scam or malware','Wrong title or thumbnail']};
+function report(){const v=cur;let cat='Playback';const m=modal(`<h2>Report Issue</h2><div class="tabs"><button class="btn on" data-c="Playback">Playback Issue</button><button class="btn" data-c="File/Safety">File / Safety</button></div><select id="reason"></select><textarea id="notes" rows="3" placeholder="Notes (optional)"></textarea><button class="btn pri full" id="send">Submit Report</button><button class="btn full" data-close style="margin-top:8px">Cancel</button>`);
+ const fill=()=>m.querySelector('#reason').innerHTML=ISSUES[cat].map(o=>`<option>${o}</option>`).join('');fill();
+ m.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{cat=b.dataset.c;m.querySelectorAll('[data-c]').forEach(x=>x.classList.toggle('on',x===b));fill()});
+ m.querySelector('#send').onclick=()=>{const r={id:uid(),videoId:v.id,videoTitle:v.title,category:cat,reason:m.querySelector('#reason').value,notes:m.querySelector('#notes').value.trim(),createdAt:Date.now(),status:'Open',userId:me().id};
+  write(K.reports,[r,...list('reports')]);m.remove();api('/report',{report:r}).then(x=>toast(x?'Report sent':'Report saved on this device'),()=>toast('Saved on this device. Server unreachable'))}}
+function taps(el,n,fn){let c=0,h;el.addEventListener('click',()=>{clearTimeout(h);h=setTimeout(()=>c=0,600);if(++c>=n){c=0;fn()}})}
+function pinPad(){let p='';const m=modal(`<h2 style="text-align:center">Enter PIN</h2><p id="dots" style="text-align:center;font-size:30px;letter-spacing:12px">○○○○</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${[1,2,3,4,5,6,7,8,9,'⌫',0,'✕'].map(k=>`<button class="btn" data-k="${k}">${k}</button>`).join('')}</div>`);
+ m.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(k==='✕')return m.remove();p=k==='⌫'?p.slice(0,-1):p+k;m.querySelector('#dots').textContent='●'.repeat(p.length)+'○'.repeat(4-p.length);if(p.length===4){if(p==='4861'){m.remove();vault()}else{p='';m.querySelector('#dots').textContent='○○○○';toast('Wrong PIN')}}})}
+function vault(){const c=cfg(),f=(k,p,t='text')=>`<input id="v_${k}" type="${t}" placeholder="${p}" value="${esc(c[k]??'')}">`;
+ const m=modal(`<h2>Vault</h2>${f('botToken','Bot Token (stays on this device)','password')}${f('apiUrl','Worker / Server URL')}${f('adsgramBlockId','Adsgram Block ID')}${f('monetagZoneId','Monetag Zone ID')}${f('adCooldown','Ad cooldown seconds','number')}${f('upiId','UPI ID')}${ghForm()}<button class="btn pri full" id="vsave" style="margin:10px 0">Save</button><button class="btn ok full" id="vvip">VIP override: 30 days on this device</button><button class="btn full" data-close style="margin-top:8px">Close</button>`);
+ m.querySelector('#vsave').onclick=()=>{ghSave();const n=cfg();['botToken','apiUrl','adsgramBlockId','monetagZoneId','upiId'].forEach(k=>n[k]=$('#v_'+k).value.trim());n.adCooldown=Number($('#v_adCooldown').value||60);saveCfg(n);toast('Saved')};
+ m.querySelector('#vvip').onclick=()=>{const u=me();write(K.vip,[{id:uid(),userId:u.id,name:u.name,username:u.username,plan:'Override 30d',amount:0,method:'Manual',ref:'',status:'Active',createdAt:Date.now(),expiresAt:Date.now()+30*864e5},...list('vip')]);renderVIP();toast('VIP active on this device')}}
+taps($('#logo'),5,pinPad);taps($('#foot'),3,pinPad);
+topbar('VidoyPlayer');setMode(mode);renderVIP();requestAnimationFrame(frame);
+Promise.all([tgReady,hydrate()]).then(()=>{renderVIP();
+ api('/vip',{}).then(r=>{if(r&&r.record){write(K.vip,[r.record,...list('vip').filter(x=>x.id!==r.record.id)]);renderVIP()}}).catch(()=>{});
+ const q=new URLSearchParams(location.search),s=q.get('startapp')||q.get('tapp')||q.get('tgWebAppStartParam')||(TG&&TG.initDataUnsafe&&TG.initDataUnsafe.start_param);if(s)lookup('startapp='+s)});
+</script>
+</body>
+</html>
