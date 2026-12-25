@@ -8,5 +8,10 @@
     "y1": 130,
     "m3": 30,
     "m1": 25
-  }
+  },
+  "channelId": "",
+  "webhookUrl": "",
+  "botLink": "https://t.me/VidoyPlayerBot/",
+  "apiUrl": "",
+  "autoPush": false
 }
