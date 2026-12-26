@@ -114,8 +114,8 @@ select option{background:#12121b}
   <button type="button" class="vip-top-btn">Get VIP →</button>
  </div>
  <div class="nav-strip">
-  <button class="glass-pill" onclick="goHome()">← Home</button>
-  <button class="glass-pill" id="fit" onclick="toggleFit()">Cover</button>
+  <button class="glass-pill" data-ad-gate="1" onclick="goHome()">← Home</button>
+  <button class="glass-pill" data-ad-gate="1" id="fit" onclick="toggleFit()">Cover</button>
  </div>
  <div id="stage"><canvas id="cv"></canvas><video id="vd" playsinline preload="metadata"></video>
   <button id="big" onclick="toggle()" aria-label="Play or pause"><span id="bigIc"></span></button>
@@ -146,12 +146,12 @@ select option{background:#12121b}
    </div>
    <h2 id="vtitle" style="margin:2px 0 12px;font-size:17px;line-height:1.35"></h2>
    <div class="grid2">
-    <button class="btn pri" onclick="download()">⬇ Fast Download</button>
-    <button class="btn" onclick="next()">⏭ New Video</button>
-    <button class="btn" id="mS" onclick="setMode('simple')">Simple Player</button>
-    <button class="btn" id="mA" onclick="setMode('advance')">Advance Player</button>
+    <button class="btn pri" data-ad-gate="1" onclick="download()">⬇ Fast Download</button>
+    <button class="btn" data-ad-gate="1" onclick="next()">⏭ New Video</button>
+    <button class="btn" data-ad-gate="1" id="mS" onclick="setMode('simple')">Simple Player</button>
+    <button class="btn" data-ad-gate="1" id="mA" onclick="setMode('advance')">Advance Player</button>
    </div>
-   <button class="btn bad full" style="margin-top:10px" onclick="report()">⚑ Report Issue</button>
+   <button class="btn bad full" data-ad-gate="1" style="margin-top:10px" onclick="report()">⚑ Report Issue</button>
   </div>
   <h2 id="upnextTitle" style="margin-top:16px">Up Next</h2>
   <div id="upnext"></div>
@@ -177,7 +177,7 @@ function loadScript(src,attrs){return new Promise((ok,no)=>{const s=document.cre
 const tgReady=loadScript('https://telegram.org/js/telegram-web-app.js').then(initTG,()=>{});
 function me(){const u=TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user;if(u)return{id:String(u.id),name:[u.first_name,u.last_name].filter(Boolean).join(' '),username:u.username||''};let g=read('vidoy_uid','');if(!g){g='web-'+uid();write('vidoy_uid',g)}return{id:g,name:'Guest',username:''}}
 const isActive=v=>v.status==='Active'&&(!v.expiresAt||v.expiresAt>Date.now());
-const isCurrentUserAdFree=()=>{const m=me();return list('vip').some(v=>v.userId===m.id&&isActive(v))};
+const isCurrentUserAdFree=()=>{try{if(localStorage.getItem('vip_adfree')==='1')return true}catch(e){}const m=me();return list('vip').some(v=>v.userId===m.id&&isActive(v))};
 function closeApp(){if(inTG)TG.close();else if(history.length>1)history.back();else toast('Website mode: close the tab')}
 function topbar(title){document.body.insertAdjacentHTML('afterbegin',`<div class="tg"><button onclick="closeApp()" aria-label="Close">✕</button><b>${title}</b><button onclick="scrollTo({top:0,behavior:'smooth'})">⌄</button><button onclick="appMenu()">⋮</button></div>`)}
 function modal(html){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="sheet">${html}</div>`;m.onclick=e=>{if(e.target===m||e.target.dataset.close!==undefined)m.remove()};document.body.append(m);return m}
@@ -242,7 +242,7 @@ async function gateTap(e,container,skipFn){
  const target=e.target.closest('button,a,[onclick],[data-ad-gate],.card');
  if(!target)return;
  e.preventDefault();e.stopPropagation();
- await showAd('tap',false);
+ await showAd('tap',true);
  gateBypass=true;
  try{if(target.tagName==='A'&&target.href)location.href=target.href;else target.click()}
  finally{setTimeout(()=>{gateBypass=false},120)}
@@ -264,14 +264,14 @@ function show(v){unrotate();clearBarTimer();showBar();midShown=false;cur=v;$('#f
  $('#vtitle').textContent=v.title;setRatio(v.ratio==='16:9'?'h':'v');F={t:0,d:30,paused:true,rate:1};vd.pause();
  const url=safeUrl(v.url||v.src||v.stream);fake=!url;vd.classList.toggle('hide',fake);cv.classList.toggle('hide',!fake);
  if(url){vd.src=url;vd.muted=muted;vd.poster=safeUrl(v.thumb)}else vd.removeAttribute('src');
- speed(1);syncMuteIcon();$('#upnext').innerHTML=all().filter(x=>x.id!==v.id).slice(0,12).map(x=>`<div class="card row" data-id="${esc(x.id)}"><span style="font-size:18px;color:var(--vi)">▶</span><span class="grow" style="font-weight:600">${esc(x.title)}</span><span class="pill">${esc(x.ratio||'Auto')}</span></div>`).join('')||'<p class="mu">No more videos</p>';
+ speed(1);syncMuteIcon();$('#upnext').innerHTML=all().filter(x=>x.id!==v.id).slice(0,12).map(x=>`<div class="card row" data-ad-gate="1" data-id="${esc(x.id)}"><span style="font-size:18px;color:var(--vi)">▶</span><span class="grow" style="font-weight:600">${esc(x.title)}</span><span class="pill">${esc(x.ratio||'Auto')}</span></div>`).join('')||'<p class="mu">No more videos</p>';
  scrollTo(0,0)}
 $('#upnext').onclick=e=>{const c=e.target.closest('[data-id]');if(c)show(all().find(x=>x.id===c.dataset.id))};
 function setRatio(r){stage.classList.remove('v','h');stage.classList.add(r);$('#fit').classList.toggle('hide',r==='h')}
 vd.onloadedmetadata=()=>{if(cur&&cur.ratio==='Auto')setRatio(vd.videoWidth>vd.videoHeight?'h':'v')};
 vd.onplay=()=>{showBar();armBarTimer(2000)};
 vd.onpause=()=>{clearBarTimer();showBar()};
-vd.ontimeupdate=()=>{if(!midShown&&vd.duration>10&&vd.currentTime>=vd.duration*0.5){midShown=true;vd.pause();showAd('mid',true).finally(()=>vd.play().catch(()=>{}))}};
+vd.ontimeupdate=()=>{if(!midShown&&vd.duration>10&&vd.currentTime>=vd.duration*0.7){midShown=true;vd.pause();showAd('mid',true).finally(()=>vd.play().catch(()=>{}))}};
 vd.onerror=()=>{if(!vd.getAttribute('src'))return;fake=true;vd.classList.add('hide');cv.classList.remove('hide');toast('Video could not load. Showing preview')};
 
 function onStageTap(){
@@ -303,7 +303,7 @@ addEventListener('resize',size);
 function setMode(m){mode=m;write('vidoy_mode',m);player.classList.remove('simple','advance');player.classList.add(m);stage.classList.remove('simple','advance');stage.classList.add(m);$('#mS').classList.toggle('pri',m==='simple');$('#mA').classList.toggle('pri',m==='advance');if($('#modeBadge'))$('#modeBadge').textContent=m==='advance'?'Advance Mode':'Simple Mode'}
 const mmss=s=>isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'0:00';
 function frame(ts){const dt=Math.min((ts-last)/1000,.1)||0;last=ts;
- if(cur){if(fake&&!F.paused){F.t=(F.t+dt*F.rate)%F.d;if(!midShown&&F.t>=F.d*0.5){midShown=true;F.paused=true;showAd('mid',true).finally(()=>{F.paused=false})}}
+ if(cur){if(fake&&!F.paused){F.t=(F.t+dt*F.rate)%F.d;if(!midShown&&F.t>=F.d*0.7){midShown=true;F.paused=true;showAd('mid',true).finally(()=>{F.paused=false})}}
   const t=fake?F.t:vd.currentTime,d=fake?F.d:vd.duration||0,p=paused();
   $('#time').textContent=mmss(t)+' / '+mmss(d);$('#seek').value=d?t/d*1000:0;
   const k=p?'play':'pause';if(lastIc!==k){lastIc=k;$('#bigIc').innerHTML=IC[k];$('#ppIc').innerHTML=IC[k]}stage.classList.toggle('playing',!p);
@@ -312,9 +312,9 @@ function frame(ts){const dt=Math.min((ts-last)/1000,.1)||0;last=ts;
    for(let i=0;i<6;i++){const x=w/2+Math.sin(F.t*.6+i*2)*w*.4,y=h/2+Math.cos(F.t*.4+i)*h*.4,g=ctx.createRadialGradient(x,y,0,x,y,190);g.addColorStop(0,`hsla(${240+i*28},85%,60%,.55)`);g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.fillRect(0,0,w,h)}
    ctx.fillStyle='#fff';ctx.font='600 20px system-ui';ctx.textAlign='center';ctx.fillText('VIDOY PREVIEW',w/2,h*.3)}}
  requestAnimationFrame(frame)}
-async function download(){const v=cur,u=safeUrl(v&&(v.url||v.src||v.stream));if(!u)return toast('Demo preview has no file to download');await showAd('download',false);
+async function download(){const v=cur,u=safeUrl(v&&(v.url||v.src||v.stream));if(!u)return toast('Demo preview has no file to download');await showAd('download',true);
  if(inTG&&!u.startsWith('blob:'))return TG.openLink(u);const a=document.createElement('a');a.href=u;a.download=v.title+'.mp4';a.target='_blank';a.rel='noopener';document.body.append(a);a.click();a.remove()}
-async function next(){vd.pause();F.paused=true;await showAd('next',false);const a=all(),i=a.findIndex(x=>x.id===cur.id);show(a[(i+1)%a.length])}
+async function next(){vd.pause();F.paused=true;await showAd('next',true);const a=all(),i=a.findIndex(x=>x.id===cur.id);show(a[(i+1)%a.length])}
 const ISSUES={Playback:['Video not loading','Keeps buffering','No sound','Audio out of sync','Black screen','Wrong aspect ratio'],'File/Safety':['Copyright violation','Illegal or harmful content','Sexual content / minor safety','Violent content','Scam or malware','Wrong title or thumbnail']};
 function report(){const v=cur;let cat='Playback';const m=modal(`<h2>Report Issue</h2><div class="tabs"><button class="btn on" data-c="Playback">Playback Issue</button><button class="btn" data-c="File/Safety">File / Safety</button></div><select id="reason"></select><textarea id="notes" rows="3" placeholder="Notes (optional)"></textarea><button class="btn pri full" id="send">Submit Report</button><button class="btn full" data-close style="margin-top:8px">Cancel</button>`);
  const fill=()=>m.querySelector('#reason').innerHTML=ISSUES[cat].map(o=>`<option>${o}</option>`).join('');fill();
