@@ -13,5 +13,7 @@
   "channelId": "",
   "webhookUrl": "",
   "apiUrl": "",
-  "autoPush": false
+  "autoPush": false,
+  "miniApp": "https://t.me/VidoyPlayerBot/player",
+  "deletedIds": []
 }
