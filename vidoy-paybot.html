@@ -224,7 +224,10 @@ function openAdminModal(tab='telegram'){
      const cur=await fetch(`https://api.github.com${path}?ref=${encodeURIComponent(next.ghBranch)}`,{headers:hdr,cache:'no-store'});
      const sha=cur.ok?(await cur.json()).sha:undefined;
      const payload={redirectBot:next.tgBot,updatedAt:Date.now()};
-     const b64=btoa(unescape(encodeURIComponent(JSON.stringify(payload,null,2))));
+     const bytes=new TextEncoder().encode(JSON.stringify(payload,null,2));
+     let bin='';
+     for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode(...bytes.subarray(i,i+8192));
+     const b64=btoa(bin);
      const put=await fetch(`https://api.github.com${path}`,{
       method:'PUT',headers:hdr,
       body:JSON.stringify({message:'Update paybot-redirect.json',content:b64,branch:next.ghBranch,sha})
@@ -239,6 +242,7 @@ function openAdminModal(tab='telegram'){
  m.querySelector('#tabGh').onclick=()=>{tab='github';renderTab()};
  renderTab();
 }
+
 render();
 fetch('paybot-redirect.json?t=' + Date.now())
   .then(r => (r.ok ? r.json() : null))
@@ -249,10 +253,6 @@ fetch('paybot-redirect.json?t=' + Date.now())
     }
   })
   .catch(() => {});
- 
 </script>
- fetch('paybot-redirect.json?t=' + Date.now()).then(r => r.ok ? r.json() : null)
-  .then(d => { if (d && d.redirectBot) writeCfg(Object.assign(readCfg(), { tgBot: d.redirectBot })); })
-  .catch(() => {});
 </body>
 </html>
