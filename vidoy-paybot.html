@@ -6,116 +6,54 @@
 <meta name="theme-color" content="#07070c">
 <title>VidoyPayBot</title>
 <style>
-:root{--bg:#07070c;--card:rgba(255,255,255,.045);--line:rgba(255,255,255,.10);--tx:#f2f2f8;--mu:#9a9ab0;--vi:#8b5cf6;--in:#6366f1;--em:#10b981;--red:#f43f5e;--am:#f59e0b}
+:root{--bg:#07070c;--card:rgba(255,255,255,.045);--line:rgba(255,255,255,.10);--tx:#f2f2f8;--mu:#9a9ab0;--vi:#8b5cf6;--in:#6366f1;--em:#10b981;--red:#f43f5e}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{background:radial-gradient(650px 420px at 90% -5%,rgba(139,92,246,.22),transparent),radial-gradient(500px 400px at -10% 60%,rgba(16,185,129,.10),transparent),var(--bg);background-attachment:fixed;color:var(--tx);font:14px/1.45 system-ui,-apple-system,Roboto,sans-serif;min-height:100vh;overflow-x:hidden}
-.wrap{max-width:520px;margin:auto;padding:12px 14px 80px}
-.head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:rgba(17,17,26,.85);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;backdrop-filter:blur(12px)}
-.head b{font-size:16px;letter-spacing:-.2px;cursor:pointer;user-select:none}
-.icon-btn{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--tx);font-size:18px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.wrap{max-width:520px;margin:auto;padding:14px 14px 80px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px;backdrop-filter:blur(14px)}
-h2{font-size:16px;margin-bottom:8px}h3{font-size:14px;margin-bottom:6px}.mu{color:var(--mu);font-size:12.5px}
-input,select,textarea{width:100%;background:rgba(0,0,0,.38);border:1px solid var(--line);border-radius:12px;padding:11px 12px;color:var(--tx);font:inherit;margin:5px 0;outline:0}
-input:focus,select:focus{border-color:var(--vi)}
-select option{background:#12121b}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:12px;padding:11px 14px;font:600 13.5px system-ui;cursor:pointer;text-decoration:none;transition:.18s}
+h2{font-size:17px;margin-bottom:6px}
+.mu{color:var(--mu);font-size:12.5px}
+input{width:100%;background:rgba(0,0,0,.38);border:1px solid var(--line);border-radius:12px;padding:11px 12px;color:var(--tx);font:inherit;margin:6px 0;outline:0}
+input:focus{border-color:var(--vi)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--tx);border-radius:12px;padding:11px 14px;font:600 13.5px system-ui;cursor:pointer;text-decoration:none}
 .btn:active{transform:scale(.97)}
-.btn.sm{padding:7px 10px;font-size:12px;border-radius:10px}
 .pri{background:linear-gradient(135deg,var(--vi),var(--in));border-color:transparent;box-shadow:0 8px 22px rgba(99,102,241,.32)}
 .ok{background:rgba(16,185,129,.18);border-color:rgba(16,185,129,.42);color:#a7f3d0}
-.bad{background:rgba(244,63,94,.16);border-color:rgba(244,63,94,.42);color:#fecdd3}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.grow{flex:1;min-width:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grow{flex:1;min-width:0}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .full{width:100%}
-.pill{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--tx)}
-.pill.Active{color:#6ee7b7;border-color:#10b98166}.pill.Pending{color:#fcd34d;border-color:#f59e0b66}.pill.Rejected{color:#fda4af;border-color:#f43f5e66}
 .cat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
-.cat-btn{padding:12px 10px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--tx);font:600 13px system-ui;cursor:pointer;text-align:center;transition:.2s}
+.cat-btn{padding:12px 10px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--tx);font:600 13px system-ui;cursor:pointer;text-align:center}
 .cat-btn.on{background:linear-gradient(135deg,rgba(139,92,246,.32),rgba(99,102,241,.28));border-color:var(--vi);box-shadow:0 0 18px rgba(139,92,246,.28)}
-.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs .btn{flex:1;padding:10px 6px;font-size:12.5px}.tabs .on{background:linear-gradient(135deg,var(--vi),var(--in));border-color:transparent}
-.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
-.stat{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}
-.stat b{font-size:18px;display:block;margin-bottom:2px}
-.drawer-bg{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.68);opacity:0;pointer-events:none;transition:.22s}
-.drawer-bg.show{opacity:1;pointer-events:auto}
-.drawer{position:fixed;top:0;right:-320px;bottom:0;width:290px;max-width:85vw;z-index:75;background:#0e0e18;border-left:1px solid var(--line);padding:16px;overflow:auto;transition:.25s ease}
-.drawer.show{right:0}
+.plan-card{cursor:pointer;transition:.16s}
+.plan-card.on{border-color:var(--vi);box-shadow:0 0 18px rgba(139,92,246,.3)}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs .btn{flex:1}
+.tabs .on{background:linear-gradient(135deg,var(--vi),var(--in));border-color:transparent}
 .modal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.78);display:flex;align-items:flex-end;justify-content:center}
-.sheet{width:100%;max-width:520px;max-height:90vh;overflow:auto;background:#101019;border:1px solid var(--line);border-radius:24px 24px 0 0;padding:18px}
+.sheet{width:100%;max-width:520px;max-height:88vh;overflow:auto;background:#101019;border:1px solid var(--line);border-radius:24px 24px 0 0;padding:18px}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:99;background:#1c1c2a;border:1px solid var(--line);padding:10px 16px;border-radius:14px;font-size:13px;width:max-content;max-width:90vw;opacity:0;pointer-events:none;transition:.25s}
 #toast.show{opacity:1}
-.hide{display:none!important}
-.shot-prev{width:100%;max-height:180px;object-fit:contain;border-radius:12px;border:1px solid var(--line);margin:8px 0;background:#050509}
 </style>
 </head>
 <body>
-<div class="head">
- <b id="brandTitle">🤖 VidoyPayBot</b>
- <div class="row" style="gap:6px">
-  <span class="pill" id="userBadge">Guest</span>
-  <button class="icon-btn" onclick="openDrawer()" aria-label="Menu">☰</button>
- </div>
-</div>
-
-<!-- BUYER VIEW -->
-<div class="wrap" id="buyerView">
- <div class="card">
-  <div class="row" style="justify-content:space-between">
-   <div>
-    <b>Choose Player &amp; Plan</b>
-    <p class="mu">Instant activation via Stars, UPI or USDT</p>
-   </div>
-   <div id="userStatus"></div>
-  </div>
+<div class="wrap">
+ <div class="card" id="chooserHeader" style="cursor:pointer;user-select:none">
+  <b>Choose Player &amp; Plan</b>
+  <p class="mu">Tap a plan to continue in Telegram bot</p>
  </div>
 
  <div class="cat-grid" id="catGrid"></div>
  <div id="plansList"></div>
-
- <div class="card" id="paySection">
-  <div class="row" style="justify-content:space-between;margin-bottom:8px">
-   <b id="selPlanTitle">Selected Plan</b>
-   <span class="pill Active" id="selPlanPrice">₹15</span>
-  </div>
-  <div class="tabs">
-   <button class="btn on" id="tStars" onclick="setPayMethod('stars')">⭐ Stars</button>
-   <button class="btn" id="tUpi" onclick="setPayMethod('upi')">UPI QR</button>
-   <button class="btn" id="tUsdt" onclick="setPayMethod('usdt')">USDT</button>
-  </div>
-  <div id="payPane"></div>
- </div>
 </div>
 
-<!-- ADMIN VIEW -->
-<div class="wrap hide" id="adminView">
- <div class="card row" style="justify-content:space-between">
-  <div><b>Admin Dashboard</b><p class="mu">Manage plans, verify payments &amp; users</p></div>
-  <button class="btn sm bad" onclick="exitAdmin()">Exit Admin</button>
- </div>
- <div class="stat-grid" id="adminStats"></div>
- <div class="tabs">
-  <button class="btn on" id="adTabPend" onclick="setAdminTab('pending')">Pending</button>
-  <button class="btn" id="adTabUsers" onclick="setAdminTab('users')">Active Users</button>
-  <button class="btn" id="adTabPlans" onclick="setAdminTab('plans')">Plans</button>
-  <button class="btn" id="adTabSet" onclick="setAdminTab('settings')">Settings</button>
- </div>
- <div id="adminPane"></div>
-</div>
-
-<!-- 3-LINE SIDE DRAWER -->
-<div class="drawer-bg" id="drawerBg" onclick="closeDrawer()"></div>
-<div class="drawer" id="drawer">
- <div class="row" style="justify-content:space-between;margin-bottom:14px">
-  <b>Menu</b>
-  <button class="icon-btn" onclick="closeDrawer()">✕</button>
- </div>
- <div id="drawerContent"></div>
-</div>
+<div id="toast"></div>
 
 <script>
-const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const K={plans:'vp_plans_v2',orders:'vp_orders_v2',cfg:'vp_cfg_v2'};
+const K_CFG='vp_redirect_cfg_v1';
 
 const CATEGORIES=[
  {id:'vidoy',name:'Vidoy Player',icon:'🎬'},
@@ -124,7 +62,7 @@ const CATEGORIES=[
  {id:'asian',name:'Asian Player',icon:'🌏'}
 ];
 
-const DEFAULT_PLANS=[
+const PLANS=[
  {id:'d1',days:1,label:'1 Day',price:5,stars:5,usdt:0.06},
  {id:'d10',days:10,label:'10 Days',price:15,stars:15,usdt:0.18},
  {id:'d30',days:30,label:'30 Days',price:28,stars:28,usdt:0.35},
@@ -132,366 +70,177 @@ const DEFAULT_PLANS=[
 ];
 
 const DEFAULT_CFG={
- redirectBot:'', // e.g. VidoyPayBot (without @)
- upiId:'yourname@upi',
- usdtAddress:'TYourTRC20WalletAddressHere',
- usdtNetwork:'TRC20',
- apiUrl:'',
- adminPin:'4861'
+ tgBot:'',
+ tgToken:'',
+ ghOwner:'',
+ ghRepo:'',
+ ghBranch:'main',
+ ghPat:''
 };
 
 const mem={};
-function read(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):(k in mem?mem[k]:d)}catch(e){return k in mem?mem[k]:d}}
-function write(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('Storage full (use smaller screenshot)')}}
-const getCfg=()=>Object.assign({},DEFAULT_CFG,read(K.cfg,{}));
-const saveCfg=c=>write(K.cfg,c);
-const getPlans=()=>{const p=read(K.plans,null);return Array.isArray(p)&&p.length?p:DEFAULT_PLANS.map(x=>({...x}))};
-const savePlans=p=>write(K.plans,p);
-const getOrders=()=>{const o=read(K.orders,[]);return Array.isArray(o)?o:[]};
-const saveOrders=o=>write(K.orders,o);
-const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-function toast(m){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';document.body.append(t)}t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3000)}
+function readCfg(){
+ try{const v=localStorage.getItem(K_CFG);return Object.assign({},DEFAULT_CFG,v?JSON.parse(v):(mem[K_CFG]||{}))}
+ catch(e){return Object.assign({},DEFAULT_CFG,mem[K_CFG]||{})}
+}
+function writeCfg(c){
+ mem[K_CFG]=c;
+ try{localStorage.setItem(K_CFG,JSON.stringify(c))}catch(e){}
+}
+function toast(m){
+ const t=$('#toast');t.textContent=m;t.classList.add('show');
+ clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3000);
+}
 
 let TG=null,inTG=false;
-(function(){const s=document.createElement('script');s.src='https://telegram.org/js/telegram-web-app.js';s.onload=()=>{TG=window.Telegram&&Telegram.WebApp||null;inTG=!!(TG&&TG.initData);if(TG){try{TG.ready();TG.expand()}catch(e){}}syncUser();parseStartParam()};document.head.append(s)})();
+(function(){
+ const s=document.createElement('script');
+ s.src='https://telegram.org/js/telegram-web-app.js';
+ s.onload=()=>{TG=window.Telegram&&Telegram.WebApp||null;inTG=!!(TG&&TG.initData);if(TG){try{TG.ready();TG.expand()}catch(e){}}};
+ document.head.append(s);
+})();
 
-function me(){
- const u=TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user;
- if(u)return{id:String(u.id),name:[u.first_name,u.last_name].filter(Boolean).join(' '),username:u.username||''};
- let g=read('vp_uid','');if(!g){g='web-'+uid();write('vp_uid',g)}
- return{id:g,name:'Guest',username:''};
-}
-function syncUser(){const u=me();$('#userBadge').textContent=u.username?'@'+u.username:u.name}
+let selCat='vidoy',selPlanId='d10';
 
-let selCat='vidoy',selPlan=getPlans()[1]||getPlans()[0],payMethod='stars',isAdmin=false,adminTab='pending',pendingShot='';
-
-function parseStartParam(){
- const q=new URLSearchParams(location.search);
- const raw=q.get('start')||q.get('startapp')||(TG&&TG.initDataUnsafe&&TG.initDataUnsafe.start_param)||'';
- if(!raw)return;
- const m=raw.match(/^([a-z]+)_(\d+)d?$/i);
- if(m){
-  const c=CATEGORIES.find(x=>x.id===m[1].toLowerCase());
-  if(c)selCat=c.id;
-  const p=getPlans().find(x=>Number(x.days)===Number(m[2]));
-  if(p)selPlan=p;
-  renderBuyer();
-  $('#paySection').scrollIntoView({behavior:'smooth'});
+function buildBotStartUrl(botInput,payload){
+ const raw=String(botInput||'').trim();
+ if(!raw)return '';
+ if(/^https?:\/\/t\.me\//i.test(raw)){
+  const u=new URL(raw);
+  u.searchParams.set('start',payload);
+  return u.toString();
  }
+ const clean=raw.replace(/^@+/,'').replace(/^https?:\/\//i,'').split('/')[0];
+ return `https://t.me/${encodeURIComponent(clean)}?start=${encodeURIComponent(payload)}`;
 }
 
-function qrSVG(text){
- return `<img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=${encodeURIComponent(text)}" alt="QR Code" style="width:190px;height:190px;border-radius:14px;background:#fff;padding:6px">`;
-}
-
-function renderBuyer(){
- const plans=getPlans();
- if(!plans.some(p=>p.id===selPlan.id))selPlan=plans[0];
+function render(){
  const catObj=CATEGORIES.find(c=>c.id===selCat)||CATEGORIES[0];
+ $('#catGrid').innerHTML=CATEGORIES.map(c=>
+  `<button type="button" class="cat-btn ${c.id===selCat?'on':''}" onclick="selCat='${c.id}';render()">${c.icon} ${esc(c.name)}</button>`
+ ).join('');
 
- $('#catGrid').innerHTML=CATEGORIES.map(c=>`<button class="cat-btn ${c.id===selCat?'on':''}" onclick="selectCat('${c.id}')">${c.icon} ${esc(c.name)}</button>`).join('');
-
- $('#plansList').innerHTML=plans.map(p=>`
-  <div class="card row" style="cursor:pointer;${p.id===selPlan.id?'border-color:var(--vi);box-shadow:0 0 18px rgba(139,92,246,.3)':''}" onclick="selectPlan('${p.id}')">
+ $('#plansList').innerHTML=PLANS.map(p=>{
+  const active=p.id===selPlanId;
+  return `<div class="card row plan-card ${active?'on':''}" onclick="onPlanTap('${p.id}')">
    <div class="grow">
     <b>${esc(catObj.name)} — ${esc(p.label)}</b>
     <p class="mu">⭐ ${p.stars} Stars · ${p.usdt} USDT</p>
    </div>
-   <div style="text-align:right">
-    <b style="font-size:19px">₹${p.price}</b>
-   </div>
-  </div>`).join('');
-
- $('#selPlanTitle').textContent=`${catObj.name} (${selPlan.label})`;
- $('#selPlanPrice').textContent=`₹${selPlan.price}`;
- renderPayPane();
- renderUserStatus();
+   <div style="text-align:right"><b style="font-size:19px">₹${p.price}</b></div>
+  </div>`;
+ }).join('');
 }
 
-function renderUserStatus(){
- const u=me(),orders=getOrders().filter(o=>o.userId===u.id);
- const active=orders.find(o=>o.status==='Active'&&o.expiresAt>Date.now());
- $('#userStatus').innerHTML=active?`<span class="pill Active">✓ Active (${esc(active.catName)})</span>`:'';
-}
-
-function selectCat(id){selCat=id;renderBuyer()}
-function selectPlan(id){
- const p=getPlans().find(x=>x.id===id);if(!p)return;
- selPlan=p;renderBuyer();
- const c=getCfg();
- if(c.redirectBot){
-  const bot=c.redirectBot.replace(/^@/,'').trim();
-  const url=`https://t.me/${bot}?start=${selCat}_${p.days}d`;
-  if(inTG&&TG.openTelegramLink)TG.openTelegramLink(url);
-  else window.open(url,'_blank');
- }else{
-  $('#paySection').scrollIntoView({behavior:'smooth'});
- }
-}
-function setPayMethod(m){
- payMethod=m;pendingShot='';
- $('#tStars').classList.toggle('on',m==='stars');
- $('#tUpi').classList.toggle('on',m==='upi');
- $('#tUsdt').classList.toggle('on',m==='usdt');
- renderPayPane();
-}
-
-function renderPayPane(){
- const c=getCfg(),catObj=CATEGORIES.find(x=>x.id===selCat)||CATEGORIES[0];
- if(payMethod==='stars'){
-  $('#payPane').innerHTML=`
-   <div style="text-align:center;padding:8px 0">
-    <h2 style="font-size:28px">⭐ ${selPlan.stars}</h2>
-    <p class="mu">${esc(catObj.name)} · ${esc(selPlan.label)} (Auto-Activate on Telegram Stars)</p>
-    <button class="btn pri full" style="margin-top:12px" onclick="payStars()">Pay ${selPlan.stars} Telegram Stars</button>
-   </div>`;
+function onPlanTap(planId){
+ selPlanId=planId;
+ render();
+ const p=PLANS.find(x=>x.id===planId)||PLANS[0];
+ const cfg=readCfg();
+ const payload=`${selCat}_${p.days}d`;
+ const url=buildBotStartUrl(cfg.tgBot,payload);
+ if(!url){
+  toast('7-tap panel me Telegram bot link/username set karein');
   return;
  }
- if(payMethod==='upi'){
-  const link=`upi://pay?pa=${encodeURIComponent(c.upiId)}&pn=VidoyPay&am=${selPlan.price}&cu=INR&tn=${encodeURIComponent(selCat+'_'+selPlan.days+'d')}`;
-  $('#payPane').innerHTML=`
-   <div style="text-align:center">
-    ${qrSVG(link)}
-    <h3 style="margin-top:8px">Pay exactly ₹${selPlan.price}</h3>
-    <div class="row" style="justify-content:center;margin-bottom:8px">
-     <span class="pill">${esc(c.upiId)}</span>
-     <button class="btn sm" onclick="copyText('${esc(c.upiId)}')">Copy UPI</button>
-    </div>
-    <a class="btn pri full" href="${esc(link)}" style="margin-bottom:10px">Open UPI App</a>
-   </div>
-   <input id="pUname" placeholder="Telegram @username (required)">
-   <input id="pRef" placeholder="12-digit UTR / Reference Number" inputmode="numeric">
-   <label class="mu" style="display:block;margin-top:6px">Payment Screenshot (optional/recommended)</label>
-   <input type="file" accept="image/*" onchange="handleShot(this)">
-   <img id="shotPreview" class="shot-prev hide" alt="Preview">
-   <button class="btn ok full" style="margin-top:8px" onclick="submitManualOrder('UPI')">Submit UPI Proof</button>`;
-  return;
- }
- $('#payPane').innerHTML=`
-  <div style="text-align:center">
-   ${qrSVG(c.usdtAddress)}
-   <h3 style="margin-top:8px">Pay ${selPlan.usdt} USDT (${esc(c.usdtNetwork)})</h3>
-   <div class="row" style="justify-content:center;margin-bottom:8px">
-    <span class="pill" style="word-break:break-all;font-size:10.5px">${esc(c.usdtAddress)}</span>
-    <button class="btn sm" onclick="copyText('${esc(c.usdtAddress)}')">Copy Address</button>
-   </div>
+ if(inTG&&TG.openTelegramLink)TG.openTelegramLink(url);
+ else window.location.href=url;
+}
+
+/* 7-tap Admin Panel (Telegram + GitHub tabs only) */
+let tapCount=0,tapTimer=null;
+$('#chooserHeader').addEventListener('click',()=>{
+ clearTimeout(tapTimer);
+ tapTimer=setTimeout(()=>tapCount=0,1200);
+ if(++tapCount>=7){tapCount=0;openAdminModal('telegram')}
+});
+
+function openAdminModal(tab='telegram'){
+ const cfg=readCfg();
+ const prev=document.querySelector('.modal');if(prev)prev.remove();
+ const m=document.createElement('div');
+ m.className='modal';
+ m.innerHTML=`<div class="sheet">
+  <div class="row" style="justify-content:space-between;margin-bottom:10px">
+   <b>Admin Setup</b>
+   <button type="button" class="btn" data-close>✕</button>
   </div>
-  <input id="pUname" placeholder="Telegram @username (required)">
-  <input id="pRef" placeholder="Transaction Hash (TxID)">
-  <label class="mu" style="display:block;margin-top:6px">Payment Screenshot</label>
-  <input type="file" accept="image/*" onchange="handleShot(this)">
-  <img id="shotPreview" class="shot-prev hide" alt="Preview">
-  <button class="btn ok full" style="margin-top:8px" onclick="submitManualOrder('USDT')">Submit USDT Proof</button>`;
-}
-
-function handleShot(inp){
- const f=inp.files&&inp.files[0];if(!f)return;
- const r=new FileReader();
- r.onload=e=>{
-  pendingShot=e.target.result;
-  const img=$('#shotPreview');if(img){img.src=pendingShot;img.classList.remove('hide')}
- };
- r.readAsDataURL(f);
-}
-
-function copyText(t){navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>toast('Copied'),()=>prompt('Copy:',t))}
-
-function payStars(){
- const c=getCfg();
- if(!inTG)return toast('Open inside Telegram to pay with Stars');
- if(!c.apiUrl){toast('Stars server URL not set in Admin Settings');return}
- fetch(c.apiUrl.replace(/\/$/,'')+'/invoice',{
-  method:'POST',headers:{'Content-Type':'application/json'},
-  body:JSON.stringify({cat:selCat,days:selPlan.days,stars:selPlan.stars,user:me()})
- }).then(r=>r.json()).then(r=>{
-  if(!r.invoiceUrl)return toast('No invoice received');
-  TG.openInvoice(r.invoiceUrl,s=>{
-   if(s==='paid'){
-    const u=me(),catObj=CATEGORIES.find(x=>x.id===selCat)||CATEGORIES[0];
-    const orders=getOrders();
-    orders.unshift({id:uid(),userId:u.id,username:u.username||u.name,cat:selCat,catName:catObj.name,planLabel:selPlan.label,days:selPlan.days,amount:selPlan.price,method:'Stars',ref:r.payload||'stars',shot:'',status:'Active',createdAt:Date.now(),expiresAt:Date.now()+selPlan.days*864e5});
-    saveOrders(orders);renderUserStatus();toast('Payment verified! Plan Active');
-   }else toast('Payment '+s);
-  });
- }).catch(()=>toast('Stars payment error'));
-}
-
-function submitManualOrder(method){
- const uname=$('#pUname').value.trim().replace(/^@/,'');
- const ref=$('#pRef').value.trim();
- if(!uname)return toast('Enter your Telegram @username');
- if(!ref)return toast(method==='UPI'?'Enter UTR number':'Enter TxID / Hash');
- const u=me(),catObj=CATEGORIES.find(x=>x.id===selCat)||CATEGORIES[0];
- const orders=getOrders();
- orders.unshift({id:uid(),userId:u.id,username:'@'+uname,cat:selCat,catName:catObj.name,planLabel:selPlan.label,days:selPlan.days,amount:selPlan.price,method,ref,shot:pendingShot,status:'Pending',createdAt:Date.now(),expiresAt:0});
- saveOrders(orders);pendingShot='';$('#pRef').value='';
- const prev=$('#shotPreview');if(prev)prev.classList.add('hide');
- toast('Submitted! Admin will verify & activate shortly.');
-}
-
-/* DRAWER & PIN */
-function openDrawer(){
- const orders=getOrders(),active=orders.filter(o=>o.status==='Active'&&o.expiresAt>Date.now());
- let html=`<button class="btn full" style="margin-bottom:8px" onclick="closeDrawer();showBuyer()">🛒 Plans &amp; Checkout</button>`;
- if(isAdmin){
-  html+=`<button class="btn pri full" style="margin-bottom:10px" onclick="closeDrawer();showAdmin()">📊 Admin Dashboard</button>`;
-  html+=`<h3 class="mu" style="margin:8px 0 6px">ACTIVE BY PLAN</h3>`;
-  html+=CATEGORIES.map(c=>{
-   const cnt=active.filter(o=>o.cat===c.id).length;
-   return `<div class="card row" style="padding:9px 12px;margin-bottom:6px;cursor:pointer" onclick="closeDrawer();showAdmin('users','${c.id}')"><span class="grow">${c.icon} ${esc(c.name)}</span><span class="pill Active">${cnt}</span></div>`;
-  }).join('');
-  html+=`<button class="btn bad full" style="margin-top:10px" onclick="closeDrawer();exitAdmin()">🔒 Lock Admin</button>`;
- }else{
-  html+=`<button class="btn full" onclick="closeDrawer();openPin()">🔐 Admin Panel</button>`;
- }
- $('#drawerContent').innerHTML=html;
- $('#drawerBg').classList.add('show');$('#drawer').classList.add('show');
-}
-function closeDrawer(){$('#drawerBg').classList.remove('show');$('#drawer').classList.remove('show')}
-
-function modal(html){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="sheet">${html}</div>`;m.onclick=e=>{if(e.target===m||e.target.dataset.close!==undefined)m.remove()};document.body.append(m);return m}
-function openPin(){
- let p='';const pin=getCfg().adminPin||'4861';
- const m=modal(`<h2 style="text-align:center">Admin PIN</h2><p id="dots" style="text-align:center;font-size:28px;letter-spacing:10px;margin:8px 0">○○○○</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${[1,2,3,4,5,6,7,8,9,'⌫',0,'✕'].map(k=>`<button class="btn" data-k="${k}">${k}</button>`).join('')}</div>`);
- m.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{
-  const k=b.dataset.k;if(k==='✕')return m.remove();
-  p=k==='⌫'?p.slice(0,-1):p+k;
-  m.querySelector('#dots').textContent='●'.repeat(p.length)+'○'.repeat(4-p.length);
-  if(p.length===4){if(p===pin){isAdmin=true;m.remove();showAdmin();toast('Admin unlocked')}else{p='';m.querySelector('#dots').textContent='○○○○';toast('Wrong PIN')}}
- });
-}
-let taps=0,tapH=null;$('#brandTitle').onclick=()=>{clearTimeout(tapH);tapH=setTimeout(()=>taps=0,600);if(++taps>=5){taps=0;openPin()}};
-
-/* ADMIN PANEL */
-function showBuyer(){$('#adminView').classList.add('hide');$('#buyerView').classList.remove('hide');renderBuyer()}
-let userFilter='all';
-function showAdmin(tab='pending',filter='all'){
- isAdmin=true;adminTab=tab;userFilter=filter;
- $('#buyerView').classList.add('hide');$('#adminView').classList.remove('hide');
- renderAdmin();
-}
-function exitAdmin(){isAdmin=false;showBuyer()}
-function setAdminTab(t){adminTab=t;renderAdmin()}
-
-function renderAdmin(){
- const orders=getOrders();
- const active=orders.filter(o=>o.status==='Active'&&o.expiresAt>Date.now());
- const pending=orders.filter(o=>o.status==='Pending');
- const revenue=orders.filter(o=>o.status==='Active').reduce((s,o)=>s+Number(o.amount||0),0);
- $('#adminStats').innerHTML=`
-  <div class="stat"><b>₹${revenue}</b><span class="mu">Revenue</span></div>
-  <div class="stat"><b>${pending.length}</b><span class="mu">Pending</span></div>
-  <div class="stat"><b>${active.length}</b><span class="mu">Active</span></div>`;
- ['pending','users','plans','settings'].forEach(t=>{const el=$('#adTab'+t[0].toUpperCase()+t.slice(1));if(el)el.classList.toggle('on',adminTab===t)});
-
- if(adminTab==='pending'){
-  $('#adminPane').innerHTML=pending.length?pending.map(o=>`
-   <div class="card">
-    <div class="row" style="justify-content:space-between">
-     <b>${esc(o.username)}</b><span class="pill Pending">${esc(o.method)} · ₹${o.amount}</span>
-    </div>
-    <p class="mu">${esc(o.catName)} · ${esc(o.planLabel)} · Ref: <b>${esc(o.ref)}</b></p>
-    ${o.shot?`<img src="${o.shot}" class="shot-prev" alt="Proof">`:''}
-    <div class="grid2" style="margin-top:8px">
-     <button class="btn ok sm" onclick="decideOrder('${o.id}','Active')">✓ Approve &amp; Activate</button>
-     <button class="btn bad sm" onclick="decideOrder('${o.id}','Rejected')">✕ Reject</button>
-    </div>
-   </div>`).join(''):'<div class="card"><p class="mu">No pending payments to verify.</p></div>';
-  return;
- }
-
- if(adminTab==='users'){
-  const list=userFilter==='all'?active:active.filter(o=>o.cat===userFilter);
-  $('#adminPane').innerHTML=`
-   <div class="card">
-    <div class="row" style="justify-content:space-between;margin-bottom:8px">
-     <b>Active Users (${list.length})</b>
-     <button class="btn pri sm" onclick="openAddUserModal()">+ Add User</button>
-    </div>
-    <select onchange="userFilter=this.value;renderAdmin()">
-     <option value="all" ${userFilter==='all'?'selected':''}>All Players</option>
-     ${CATEGORIES.map(c=>`<option value="${c.id}" ${userFilter===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}
-    </select>
-   </div>
-   ${list.length?list.map(o=>`
-    <div class="card row" style="justify-content:space-between">
-     <div><b>${esc(o.username)}</b><p class="mu">${esc(o.catName)} · ${esc(o.planLabel)} · Exp: ${new Date(o.expiresAt).toLocaleDateString('en-IN')}</p></div>
-     <button class="btn bad sm" onclick="decideOrder('${o.id}','Rejected')">Revoke</button>
-    </div>`).join(''):'<div class="card"><p class="mu">No active users found.</p></div>'}`;
-  return;
- }
-
- if(adminTab==='plans'){
-  const plans=getPlans();
-  $('#adminPane').innerHTML=`<div id="edPlans">${plans.map((p,i)=>`
-   <div class="card" data-idx="${i}">
-    <div class="grid2"><input class="ep_label" placeholder="Label (e.g. 10 Days)" value="${esc(p.label)}"><input class="ep_days" type="number" placeholder="Days" value="${p.days}"></div>
-    <div class="grid2"><input class="ep_price" type="number" placeholder="Price ₹" value="${p.price}"><input class="ep_stars" type="number" placeholder="Stars" value="${p.stars}"></div>
-    <div class="row"><input class="ep_usdt grow" type="number" step="0.01" placeholder="USDT" value="${p.usdt}"><button class="btn bad sm" onclick="delAdminPlan(${i})">Delete</button></div>
-   </div>`).join('')}</div>
-   <div class="grid2"><button class="btn" onclick="addAdminPlan()">+ Add Tier</button><button class="btn pri" onclick="saveAdminPlans()">Save Plans</button></div>`;
-  return;
- }
-
- const c=getCfg();
- $('#adminPane').innerHTML=`<div class="card">
-  <h3>Bot &amp; Payment Settings</h3>
-  <label class="mu">Redirect Bot Username (without @, optional)</label>
-  <input id="s_bot" placeholder="e.g. VidoyPayBot" value="${esc(c.redirectBot)}">
-  <label class="mu">UPI ID</label>
-  <input id="s_upi" placeholder="name@upi" value="${esc(c.upiId)}">
-  <label class="mu">USDT Wallet Address</label>
-  <input id="s_usdt" placeholder="TRC20 Address" value="${esc(c.usdtAddress)}">
-  <label class="mu">USDT Network</label>
-  <input id="s_net" placeholder="TRC20" value="${esc(c.usdtNetwork)}">
-  <label class="mu">Stars Server API URL (optional)</label>
-  <input id="s_api" placeholder="https://..." value="${esc(c.apiUrl)}">
-  <button class="btn pri full" style="margin-top:8px" onclick="saveSettings()">Save Settings</button>
+  <div class="tabs">
+   <button type="button" class="btn ${tab==='telegram'?'on':''}" id="tabTg">Telegram</button>
+   <button type="button" class="btn ${tab==='github'?'on':''}" id="tabGh">GitHub</button>
+  </div>
+  <div id="adminTabBody"></div>
  </div>`;
-}
+ m.onclick=e=>{if(e.target===m||e.target.dataset.close!==undefined)m.remove()};
+ document.body.append(m);
 
-function decideOrder(id,status){
- const orders=getOrders(),o=orders.find(x=>x.id===id);if(!o)return;
- o.status=status;
- if(status==='Active')o.expiresAt=Date.now()+Number(o.days||1)*864e5;
- saveOrders(orders);renderAdmin();toast(status==='Active'?'Plan Activated':'Updated');
-}
-function openAddUserModal(){
- const m=modal(`<h2>Add Active User</h2>
-  <input id="mu_name" placeholder="@username or User ID">
-  <select id="mu_cat">${CATEGORIES.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>
-  <select id="mu_plan">${getPlans().map(p=>`<option value="${p.id}">${esc(p.label)} (₹${p.price})</option>`).join('')}</select>
-  <button class="btn pri full" style="margin-top:8px" id="mu_save">Activate Now</button>`);
- m.querySelector('#mu_save').onclick=()=>{
-  const uname=m.querySelector('#mu_name').value.trim();if(!uname)return toast('Enter username');
-  const catId=m.querySelector('#mu_cat').value,catObj=CATEGORIES.find(c=>c.id===catId);
-  const p=getPlans().find(x=>x.id===m.querySelector('#mu_plan').value);
-  const orders=getOrders();
-  orders.unshift({id:uid(),userId:'manual-'+uid(),username:uname.startsWith('@')?uname:'@'+uname,cat:catId,catName:catObj.name,planLabel:p.label,days:p.days,amount:p.price,method:'Manual',ref:'admin',shot:'',status:'Active',createdAt:Date.now(),expiresAt:Date.now()+p.days*864e5});
-  saveOrders(orders);m.remove();renderAdmin();toast('User activated');
+ const body=m.querySelector('#adminTabBody');
+ const renderTab=()=>{
+  m.querySelector('#tabTg').classList.toggle('on',tab==='telegram');
+  m.querySelector('#tabGh').classList.toggle('on',tab==='github');
+  if(tab==='telegram'){
+   body.innerHTML=`
+    <label class="mu">Redirect Bot Username or t.me Link</label>
+    <input id="cfg_tgBot" placeholder="e.g. MyNewPayBot or https://t.me/MyNewPayBot" value="${esc(cfg.tgBot)}">
+    <label class="mu">Bot Token (local only)</label>
+    <input id="cfg_tgToken" type="password" placeholder="123456:ABC..." value="${esc(cfg.tgToken)}">
+    <button type="button" class="btn pri full" style="margin-top:8px" id="saveTg">Save Telegram</button>`;
+   body.querySelector('#saveTg').onclick=()=>{
+    const next=readCfg();
+    next.tgBot=body.querySelector('#cfg_tgBot').value.trim();
+    next.tgToken=body.querySelector('#cfg_tgToken').value.trim();
+    writeCfg(next);
+    toast('Telegram redirect saved');
+   };
+  }else{
+   body.innerHTML=`
+    <label class="mu">GitHub Username / Owner</label>
+    <input id="cfg_ghOwner" placeholder="ironman222q-creator" value="${esc(cfg.ghOwner)}">
+    <div class="grid2">
+     <div><label class="mu">Repo</label><input id="cfg_ghRepo" placeholder="vidoy-app" value="${esc(cfg.ghRepo)}"></div>
+     <div><label class="mu">Branch</label><input id="cfg_ghBranch" placeholder="main" value="${esc(cfg.ghBranch||'main')}"></div>
+    </div>
+    <label class="mu">Fine-grained PAT</label>
+    <input id="cfg_ghPat" type="password" placeholder="github_pat_..." value="${esc(cfg.ghPat)}">
+    <div class="grid2" style="margin-top:8px">
+     <button type="button" class="btn" id="saveGhLocal">Save Local</button>
+     <button type="button" class="btn ok" id="pushGhCfg">Save &amp; Push Config</button>
+    </div>`;
+   const collect=()=>{
+    const next=readCfg();
+    next.ghOwner=body.querySelector('#cfg_ghOwner').value.trim();
+    next.ghRepo=body.querySelector('#cfg_ghRepo').value.trim();
+    next.ghBranch=body.querySelector('#cfg_ghBranch').value.trim()||'main';
+    next.ghPat=body.querySelector('#cfg_ghPat').value.trim();
+    writeCfg(next);return next;
+   };
+   body.querySelector('#saveGhLocal').onclick=()=>{collect();toast('GitHub settings saved locally')};
+   body.querySelector('#pushGhCfg').onclick=async()=>{
+    const next=collect();
+    if(!next.ghOwner||!next.ghRepo||!next.ghPat)return toast('Owner, repo aur PAT bharo');
+    try{
+     const path=`/repos/${encodeURIComponent(next.ghOwner)}/${encodeURIComponent(next.ghRepo)}/contents/paybot-redirect.json`;
+     const hdr={Authorization:'Bearer '+next.ghPat,Accept:'application/vnd.github+json'};
+     const cur=await fetch(`https://api.github.com${path}?ref=${encodeURIComponent(next.ghBranch)}`,{headers:hdr,cache:'no-store'});
+     const sha=cur.ok?(await cur.json()).sha:undefined;
+     const payload={redirectBot:next.tgBot,updatedAt:Date.now()};
+     const b64=btoa(unescape(encodeURIComponent(JSON.stringify(payload,null,2))));
+     const put=await fetch(`https://api.github.com${path}`,{
+      method:'PUT',headers:hdr,
+      body:JSON.stringify({message:'Update paybot-redirect.json',content:b64,branch:next.ghBranch,sha})
+     });
+     if(!put.ok)throw Error('GitHub '+put.status);
+     toast('GitHub par paybot-redirect.json push ho gaya');
+    }catch(err){toast(err.message||'GitHub push failed')}
+   };
+  }
  };
-}
-function addAdminPlan(){const p=getPlans();p.push({id:'p_'+uid().slice(-4),days:7,label:'7 Days',price:10,stars:10,usdt:0.12});savePlans(p);renderAdmin()}
-function delAdminPlan(i){const p=getPlans();if(p.length<=1)return toast('Keep at least 1 plan');p.splice(i,1);savePlans(p);renderAdmin()}
-function saveAdminPlans(){
- const out=[];
- [...$('#edPlans').children].forEach((el,i)=>{
-  const orig=getPlans()[i]||{id:'p_'+uid().slice(-4)};
-  out.push({id:orig.id,label:el.querySelector('.ep_label').value.trim()||'Plan',days:Number(el.querySelector('.ep_days').value||1),price:Number(el.querySelector('.ep_price').value||0),stars:Number(el.querySelector('.ep_stars').value||0),usdt:Number(el.querySelector('.ep_usdt').value||0)});
- });
- savePlans(out);toast('Plans saved');
-}
-function saveSettings(){
- const c=getCfg();
- c.redirectBot=$('#s_bot').value.trim().replace(/^@/,'');
- c.upiId=$('#s_upi').value.trim();
- c.usdtAddress=$('#s_usdt').value.trim();
- c.usdtNetwork=$('#s_net').value.trim()||'TRC20';
- c.apiUrl=$('#s_api').value.trim();
- saveCfg(c);toast('Settings saved');
+ m.querySelector('#tabTg').onclick=()=>{tab='telegram';renderTab()};
+ m.querySelector('#tabGh').onclick=()=>{tab='github';renderTab()};
+ renderTab();
 }
 
-renderBuyer();
+render();
 </script>
 </body>
 </html>
