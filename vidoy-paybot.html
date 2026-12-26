@@ -239,8 +239,20 @@ function openAdminModal(tab='telegram'){
  m.querySelector('#tabGh').onclick=()=>{tab='github';renderTab()};
  renderTab();
 }
-
 render();
+fetch('paybot-redirect.json?t=' + Date.now())
+  .then(r => (r.ok ? r.json() : null))
+  .then(d => {
+    if (d && d.redirectBot) {
+      writeCfg(Object.assign(readCfg(), { tgBot: d.redirectBot }));
+      render();
+    }
+  })
+  .catch(() => {});
+ 
 </script>
+ fetch('paybot-redirect.json?t=' + Date.now()).then(r => r.ok ? r.json() : null)
+  .then(d => { if (d && d.redirectBot) writeCfg(Object.assign(readCfg(), { tgBot: d.redirectBot })); })
+  .catch(() => {});
 </body>
 </html>
