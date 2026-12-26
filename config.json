@@ -15,5 +15,7 @@
   "apiUrl": "",
   "autoPush": false,
   "miniApp": "https://t.me/VidoyPlayerBot/player",
-  "deletedIds": []
+  "deletedIds": [
+    "vmy4aqrmk4392edb6"
+  ]
 }
