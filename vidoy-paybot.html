@@ -11,7 +11,6 @@
 body{background:radial-gradient(650px 420px at 90% -5%,rgba(139,92,246,.22),transparent),radial-gradient(500px 400px at -10% 60%,rgba(16,185,129,.10),transparent),var(--bg);background-attachment:fixed;color:var(--tx);font:14px/1.45 system-ui,-apple-system,Roboto,sans-serif;min-height:100vh;overflow-x:hidden}
 .wrap{max-width:520px;margin:auto;padding:14px 14px 80px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px;backdrop-filter:blur(14px)}
-h2{font-size:17px;margin-bottom:6px}
 .mu{color:var(--mu);font-size:12.5px}
 input{width:100%;background:rgba(0,0,0,.38);border:1px solid var(--line);border-radius:12px;padding:11px 12px;color:var(--tx);font:inherit;margin:6px 0;outline:0}
 input:focus{border-color:var(--vi)}
@@ -28,12 +27,14 @@ input:focus{border-color:var(--vi)}
 .cat-btn.on{background:linear-gradient(135deg,rgba(139,92,246,.32),rgba(99,102,241,.28));border-color:var(--vi);box-shadow:0 0 18px rgba(139,92,246,.28)}
 .plan-card{cursor:pointer;transition:.16s}
 .plan-card.on{border-color:var(--vi);box-shadow:0 0 18px rgba(139,92,246,.3)}
+.pay-box{padding:12px 14px;border-radius:16px}
+.pay-btn{padding:13px 18px;border-radius:14px;font-size:15px}
 .tabs{display:flex;gap:8px;margin-bottom:12px}
 .tabs .btn{flex:1}
 .tabs .on{background:linear-gradient(135deg,var(--vi),var(--in));border-color:transparent}
 .modal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.78);display:flex;align-items:flex-end;justify-content:center}
 .sheet{width:100%;max-width:520px;max-height:88vh;overflow:auto;background:#101019;border:1px solid var(--line);border-radius:24px 24px 0 0;padding:18px}
-#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:99;background:#1c1c2a;border:1px solid var(--line);padding:10px 16px;border-radius:14px;font-size:13px;width:max-content;max-width:90vw;opacity:0;pointer-events:none;transition:.25s}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99;background:#1c1c2a;border:1px solid var(--line);padding:10px 16px;border-radius:14px;font-size:13px;width:max-content;max-width:90vw;opacity:0;pointer-events:none;transition:.25s}
 #toast.show{opacity:1}
 </style>
 </head>
@@ -41,11 +42,16 @@ input:focus{border-color:var(--vi)}
 <div class="wrap">
  <div class="card" id="chooserHeader" style="cursor:pointer;user-select:none">
   <b>Choose Player &amp; Plan</b>
-  <p class="mu">Tap a plan to continue in Telegram bot</p>
+  <p class="mu">Plan select karein, phir Pay par tap karke bot par jayein</p>
  </div>
 
  <div class="cat-grid" id="catGrid"></div>
  <div id="plansList"></div>
+
+ <div class="card pay-box" id="payBox">
+  <button type="button" class="btn pri full pay-btn" id="payBtn" onclick="transferToBot()">Pay</button>
+  <div class="mu" id="payMeta" style="text-align:center;margin-top:8px"></div>
+ </div>
 </div>
 
 <div id="toast"></div>
@@ -100,7 +106,7 @@ let TG=null,inTG=false;
  document.head.append(s);
 })();
 
-let selCat='vidoy',selPlanId='d10';
+let selCat='onlyfans',selPlanId='d10';
 
 function buildBotStartUrl(botInput,payload){
  const raw=String(botInput||'').trim();
@@ -114,15 +120,26 @@ function buildBotStartUrl(botInput,payload){
  return `https://t.me/${encodeURIComponent(clean)}?start=${encodeURIComponent(payload)}`;
 }
 
+function formatBotLabel(botInput){
+ const raw=String(botInput||'').trim();
+ if(!raw)return '';
+ const clean=raw.replace(/^https?:\/\/t\.me\//i,'').split('?')[0].split('/')[0].replace(/^@+/,'');
+ return clean?'@'+clean:'';
+}
+
 function render(){
  const catObj=CATEGORIES.find(c=>c.id===selCat)||CATEGORIES[0];
+ const planObj=PLANS.find(p=>p.id===selPlanId)||PLANS[1];
+ const cfg=readCfg();
+ const botLabel=formatBotLabel(cfg.tgBot);
+
  $('#catGrid').innerHTML=CATEGORIES.map(c=>
   `<button type="button" class="cat-btn ${c.id===selCat?'on':''}" onclick="selCat='${c.id}';render()">${c.icon} ${esc(c.name)}</button>`
  ).join('');
 
  $('#plansList').innerHTML=PLANS.map(p=>{
   const active=p.id===selPlanId;
-  return `<div class="card row plan-card ${active?'on':''}" onclick="onPlanTap('${p.id}')">
+  return `<div class="card row plan-card ${active?'on':''}" onclick="selectPlan('${p.id}')">
    <div class="grow">
     <b>${esc(catObj.name)} — ${esc(p.label)}</b>
     <p class="mu">⭐ ${p.stars} Stars · ${p.usdt} USDT</p>
@@ -130,12 +147,18 @@ function render(){
    <div style="text-align:right"><b style="font-size:19px">₹${p.price}</b></div>
   </div>`;
  }).join('');
+
+ $('#payBtn').textContent=`Pay ₹${planObj.price}`;
+ $('#payMeta').textContent=`${catObj.name} · ${planObj.label}`+(botLabel?` → ${botLabel}`:' · Bot set karein (7-tap)');
 }
 
-function onPlanTap(planId){
+function selectPlan(planId){
  selPlanId=planId;
  render();
- const p=PLANS.find(x=>x.id===planId)||PLANS[0];
+}
+
+function transferToBot(){
+ const p=PLANS.find(x=>x.id===selPlanId)||PLANS[1];
  const cfg=readCfg();
  const payload=`${selCat}_${p.days}d`;
  const url=buildBotStartUrl(cfg.tgBot,payload);
@@ -190,6 +213,7 @@ function openAdminModal(tab='telegram'){
     next.tgBot=body.querySelector('#cfg_tgBot').value.trim();
     next.tgToken=body.querySelector('#cfg_tgToken').value.trim();
     writeCfg(next);
+    render();
     toast('Telegram redirect saved');
    };
   }else{
